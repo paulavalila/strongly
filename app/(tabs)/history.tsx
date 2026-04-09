@@ -12,14 +12,20 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
   const insets = useSafeAreaInsets();
   const { getExercise } = useExerciseStore();
   const t = useTranslation();
+  const [isEditing, setIsEditing] = useState(false);
 
   return (
     <View style={styles.container}>
       <View style={[styles.detailHeader, { paddingTop: insets.top + spacing.sm }]}>
         <Text style={styles.screenWordmark}>{t.appName}</Text>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.backText}>{t.backToHistory}</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <TouchableOpacity onPress={() => setIsEditing(!isEditing)}>
+            <Text style={styles.editText}>✎ Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onBack}>
+            <Text style={styles.backText}>{t.backToHistory}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.detailInfo}>
@@ -45,7 +51,6 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
         contentContainerStyle={styles.detailList}
         renderItem={({ item }) => {
           const exercise = getExercise(item.exerciseId);
-          const totalVolume = item.sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
           return (
             <View style={styles.detailCard}>
               <View style={styles.detailCardHeader}>
@@ -303,6 +308,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
+  },
+  editText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   detailInfo: {
     padding: spacing.md,
