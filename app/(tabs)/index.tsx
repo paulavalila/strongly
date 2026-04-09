@@ -71,23 +71,23 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
   const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout, history } =
     useWorkoutStore();
   const t = useTranslation();
-  const [weight, setWeight] = useState('');
-  const [reps, setReps] = useState('');
-  const repsRef = useRef<import('react-native').TextInput>(null);
+  const [inputRows, setInputRows] = useState(() => new Array(3).fill(0).map(() => ({ weight: '', reps: '' })));
 
   const exercise = getExercise(exerciseId);
   const workoutExercise = activeWorkout?.exercises.find(
     (e) => e.exerciseId === exerciseId,
   );
 
-  const handleAddSet = () => {
-    const w = parseFloat(weight);
-    const r = parseInt(reps, 10);
+  const handleAddSetAt = (index: number) => {
+    const row = inputRows[index];
+    const w = parseFloat(row.weight);
+    const r = parseInt(row.reps, 10);
     if (isNaN(w) || isNaN(r) || w < 0 || r <= 0) return;
     addSet(exerciseId, { weight: w, reps: r });
-    setReps('');
-    repsRef.current?.focus();
+    setInputRows((prev) => prev.map((rr, i) => (i === index ? { weight: '', reps: '' } : rr)));
   };
+
+  const addInputRow = () => setInputRows((prev) => [...prev, { weight: '', reps: '' }]);
 
   const handleRemoveExercise = () => {
     Alert.alert(t.removeExerciseTitle, t.removeExerciseMsg(exercise?.name ?? ''), [
@@ -121,31 +121,38 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
         />
       ))}
 
-      <View style={styles.addSetRow}>
-        <TextInput
-          style={styles.setInput}
-          placeholder={t.lbsPlaceholder}
-          placeholderTextColor={colors.textMuted}
-          keyboardType="decimal-pad"
-          returnKeyType="next"
-          value={weight}
-          onChangeText={(v) => setWeight(v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))}
-          onSubmitEditing={() => repsRef.current?.focus()}
-          blurOnSubmit={false}
-        />
-        <Text style={styles.setInputSeparator}>×</Text>
-        <TextInput
-          ref={repsRef}
-          style={styles.setInput}
-          placeholder={t.repsPlaceholder}
-          placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad"
-          returnKeyType="done"
-          value={reps}
-          onChangeText={(v) => setReps(v.replace(/[^0-9]/g, ''))}
-          onSubmitEditing={handleAddSet}
-        />
-      </View>
+      {/* Three input rows for quick entry */}
+      {inputRows.map((row, idx) => (
+        <View key={idx} style={styles.addSetRow}>
+          <TextInput
+            style={styles.setInput}
+            placeholder={t.lbsPlaceholder}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            returnKeyType="next"
+            value={row.weight}
+            onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, weight: v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') } : r)))}
+          />
+          <Text style={styles.setInputSeparator}>×</Text>
+          <TextInput
+            style={styles.setInput}
+            placeholder={t.repsPlaceholder}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            returnKeyType="done"
+            value={row.reps}
+            onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, reps: v.replace(/[^0-9]/g, '') } : r)))}
+            onSubmitEditing={() => handleAddSetAt(idx)}
+          />
+          <TouchableOpacity style={styles.addSetBtn} onPress={() => handleAddSetAt(idx)}>
+            <Text style={styles.addSetBtnText}>+</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
+
+      <TouchableOpacity style={[styles.addSetBtn, { alignSelf: 'flex-start', marginLeft: 16, marginTop: 8 }]} onPress={addInputRow}>
+        <Text style={styles.addSetBtnText}>+ Add row</Text>
+      </TouchableOpacity>
     </View>
   );
 }
