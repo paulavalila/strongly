@@ -248,6 +248,12 @@ export default function WorkoutScreen() {
             </TouchableOpacity>
           ) : (
             <View style={styles.otherTemplates}>
+              <TouchableOpacity
+                style={styles.switchLink}
+                onPress={() => setShowOtherTemplates(false)}
+              >
+                <Text style={styles.switchLinkText}>← Back</Text>
+              </TouchableOpacity>
               {otherTemplates.map((template) => (
                 <TouchableOpacity
                   key={template.id}
