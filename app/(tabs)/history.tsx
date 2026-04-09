@@ -34,27 +34,19 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
   return (
     <View style={styles.container}>
       <View style={[styles.detailHeader, { paddingTop: insets.top + spacing.sm }]}>
-        <View>
-          <Text style={styles.screenWordmark}>{t.appName}</Text>
-          <View style={styles.detailHeaderMeta}>
-            <Text style={styles.detailHeaderMetaText}>
-              {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </Text>
-            {durationStr && (
-              <>
-                <Text style={styles.detailHeaderMetaDot}>·</Text>
-                <Text style={styles.detailHeaderMetaText}>{durationStr}</Text>
-              </>
-            )}
-          </View>
+        <Text style={styles.screenWordmark}>{t.appName}</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+          <TouchableOpacity onPress={handleEdit}>
+            <Text style={styles.editText}>✎ Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onBack}>
+            <Text style={styles.backText}>{t.backToHistory}</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={handleEdit}>
-          <Text style={styles.editText}>✎ Edit</Text>
-        </TouchableOpacity>
       </View>
 
       <View style={styles.detailInfo}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View>
             <Text style={styles.detailTitle}>{workout.name}</Text>
             <Text style={styles.detailDate}>
@@ -66,9 +58,17 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
               })}
             </Text>
           </View>
-          <TouchableOpacity onPress={onBack}>
-            <Text style={styles.backText}>{t.backToHistory}</Text>
-          </TouchableOpacity>
+          <View style={styles.detailInfoMeta}>
+            <Text style={styles.detailInfoMetaText}>
+              {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </Text>
+            {durationStr && (
+              <>
+                <Text style={styles.detailInfoMetaDot}>·</Text>
+                <Text style={styles.detailInfoMetaText}>{durationStr}</Text>
+              </>
+            )}
+          </View>
         </View>
       </View>
 
@@ -344,27 +344,11 @@ const styles = StyleSheet.create({
   detailHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-  },
-  detailHeaderMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  detailHeaderMetaText: {
-    color: colors.primary,
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  detailHeaderMetaDot: {
-    color: colors.textMuted,
-    fontSize: fontSize.xs,
   },
   backText: {
     color: colors.primary,
@@ -396,6 +380,22 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: fontSize.sm,
     marginTop: 4,
+  },
+  detailInfoMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  detailInfoMetaText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  detailInfoMetaDot: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
   },
   detailList: {
     padding: spacing.md,
