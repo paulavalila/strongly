@@ -139,24 +139,29 @@ export default function HistoryScreen() {
                 onPress={() => setSelectedWorkout(item)}
               >
                 <View style={styles.historyCardTop}>
-                  <Text style={styles.historyName}>{item.name}</Text>
-                  <Text style={styles.historyDate}>
-                    {startTime.toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </Text>
-                </View>
-                <View style={styles.historyMeta}>
-                  <Text style={styles.historyMetaText}>
-                    {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </Text>
-                  {durationStr && (
-                    <>
-                      <Text style={styles.historyMetaDot}>·</Text>
-                      <Text style={styles.historyMetaText}>{durationStr}</Text>
-                    </>
-                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.historyName}>{item.name}</Text>
+                    <Text style={styles.historyDate}>
+                      {startTime.toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </Text>
+                    <View style={styles.historyCardMeta}>
+                      <Text style={styles.historyCardMetaText}>
+                        {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                      {durationStr && (
+                        <>
+                          <Text style={styles.historyCardMetaDot}>·</Text>
+                          <Text style={styles.historyCardMetaText}>{durationStr}</Text>
+                        </>
+                      )}
+                    </View>
+                  </View>
+                  <TouchableOpacity onPress={() => setSelectedWorkout(item)}>
+                    <Text style={styles.editButtonCard}>✎</Text>
+                  </TouchableOpacity>
                 </View>
                 <Text style={styles.historyExercises} numberOfLines={1}>
                   {exerciseNames || t.noExercises2}
@@ -250,6 +255,27 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: '700',
     letterSpacing: 1,
+  },
+  historyCardMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: 4,
+  },
+  historyCardMetaText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  historyCardMetaDot: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+  },
+  editButtonCard: {
+    color: colors.primary,
+    fontSize: fontSize.lg,
+    fontWeight: '700',
   },
   historyExercises: {
     color: colors.textSecondary,
