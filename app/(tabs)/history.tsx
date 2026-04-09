@@ -37,12 +37,9 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
         <TouchableOpacity onPress={onBack}>
           <Text style={styles.backText}>{t.backToHistory}</Text>
         </TouchableOpacity>
-        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
-          <Text style={styles.screenWordmark}>{t.appName}</Text>
-          <TouchableOpacity onPress={handleEdit}>
-            <Text style={styles.editText}>✎ Edit</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity onPress={handleEdit}>
+          <Text style={styles.editText}>✎ Edit</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.detailInfo}>
