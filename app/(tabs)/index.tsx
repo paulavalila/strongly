@@ -9,6 +9,7 @@ import {
   Alert,
   Animated,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
@@ -199,6 +200,7 @@ function getNextTemplateId(history: { name: string }[], templates: { id: string;
 }
 
 export default function WorkoutScreen() {
+  const insets = useSafeAreaInsets();
   const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
     useWorkoutStore();
   const { templates } = useTemplateStore();
@@ -219,50 +221,55 @@ export default function WorkoutScreen() {
 
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.title}>💪 Strongly</Text>
-        <Text style={styles.subtitle}>Today is</Text>
-        <Text style={styles.nextWorkoutName}>{nextTemplate.name}</Text>
-        <Text style={styles.nextWorkoutCount}>
-          {nextTemplate.exerciseIds.length} exercises
-        </Text>
+        <View style={[styles.wordmarkArea, { paddingTop: insets.top }]}>
+          <Text style={styles.wordmark}>STRONGLY</Text>
+        </View>
 
-        <TouchableOpacity
-          style={styles.startButton}
-          onPress={() => handleStart(nextId)}
-        >
-          <Text style={styles.startButtonText}>Start Workout</Text>
-        </TouchableOpacity>
+        <View style={styles.idleContent}>
+          <Text style={styles.subtitle}>TODAY IS</Text>
+          <Text style={styles.nextWorkoutName}>{nextTemplate.name}</Text>
+          <Text style={styles.nextWorkoutCount}>
+            {nextTemplate.exerciseIds.length} exercises
+          </Text>
 
-        {!showOtherTemplates ? (
           <TouchableOpacity
-            style={styles.switchLink}
-            onPress={() => setShowOtherTemplates(true)}
+            style={styles.startButton}
+            onPress={() => handleStart(nextId)}
           >
-            <Text style={styles.switchLinkText}>Switch to a different workout</Text>
+            <Text style={styles.startButtonText}>Start Workout</Text>
           </TouchableOpacity>
-        ) : (
-          <View style={styles.otherTemplates}>
-            {otherTemplates.map((template) => (
-              <TouchableOpacity
-                key={template.id}
-                style={styles.otherTemplateCard}
-                onPress={() => handleStart(template.id)}
-              >
-                <Text style={styles.otherTemplateName}>{template.name}</Text>
-                <Text style={styles.otherTemplateCount}>
-                  {template.exerciseIds.length} exercises
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+
+          {!showOtherTemplates ? (
+            <TouchableOpacity
+              style={styles.switchLink}
+              onPress={() => setShowOtherTemplates(true)}
+            >
+              <Text style={styles.switchLinkText}>Switch to a different workout</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.otherTemplates}>
+              {otherTemplates.map((template) => (
+                <TouchableOpacity
+                  key={template.id}
+                  style={styles.otherTemplateCard}
+                  onPress={() => handleStart(template.id)}
+                >
+                  <Text style={styles.otherTemplateName}>{template.name}</Text>
+                  <Text style={styles.otherTemplateCount}>
+                    {template.exerciseIds.length} exercises
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
       </View>
     );
   }
 
   if (showPicker) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.pickerHeader}>
           <Text style={styles.pickerTitle}>Add Exercise</Text>
           <TouchableOpacity onPress={() => setShowPicker(false)}>
@@ -300,8 +307,9 @@ export default function WorkoutScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.workoutHeader}>
+      <View style={[styles.workoutHeader, { paddingTop: insets.top + spacing.sm }]}>
         <View>
+          <Text style={styles.wordmarkSmall}>STRONGLY</Text>
           <Text style={styles.workoutTitle}>{activeWorkout.name}</Text>
           <Text style={styles.workoutTime}>
             Started {new Date(activeWorkout.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -348,46 +356,71 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  // ── Idle / start screen
   emptyContainer: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  wordmarkArea: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+  },
+  wordmark: {
+    fontSize: fontSize.xxl,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 6,
+  },
+  wordmarkSmall: {
+    fontSize: fontSize.xs,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 4,
+    marginBottom: 2,
+  },
+  idleContent: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.sm,
+    paddingTop: 0,
   },
   subtitle: {
-    fontSize: fontSize.md,
-    color: colors.textSecondary,
-    marginBottom: spacing.lg,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    color: colors.textMuted,
+    letterSpacing: 3,
+    textTransform: 'uppercase',
+    marginBottom: spacing.sm,
   },
   nextWorkoutName: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: colors.primary,
+    fontSize: fontSize.xxl,
+    fontWeight: '900',
+    color: colors.text,
+    textAlign: 'center',
     marginBottom: spacing.xs,
+    lineHeight: 48,
   },
   nextWorkoutCount: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     color: colors.textSecondary,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl,
+    letterSpacing: 1,
   },
   startButton: {
     backgroundColor: colors.primary,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: 12,
+    paddingVertical: spacing.md + 4,
+    borderRadius: 6,
     marginBottom: spacing.lg,
+    width: '100%',
+    alignItems: 'center',
   },
   startButtonText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 3,
+    textTransform: 'uppercase',
   },
   switchLink: {
     paddingVertical: spacing.sm,
@@ -395,30 +428,33 @@ const styles = StyleSheet.create({
   switchLinkText: {
     color: colors.textMuted,
     fontSize: fontSize.sm,
-    textDecorationLine: 'underline',
+    letterSpacing: 1,
   },
   otherTemplates: {
     width: '100%',
     gap: spacing.sm,
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
   otherTemplateCard: {
     backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: 6,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   otherTemplateName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   otherTemplateCount: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontSize: fontSize.sm,
-    marginTop: 2,
   },
+  // ── Active workout
   workoutHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -426,45 +462,60 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
   workoutTitle: {
     color: colors.text,
     fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   workoutTime: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
     marginTop: 2,
+    letterSpacing: 1,
+    fontWeight: '600',
   },
   exerciseList: {
     padding: spacing.md,
-    paddingBottom: 100,
+    paddingBottom: 110,
   },
   exerciseCard: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.md,
+    borderRadius: 6,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
   },
   exerciseCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: spacing.sm,
+    padding: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   exerciseCardName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   exerciseCardMuscle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
     marginTop: 2,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   removeExerciseText: {
-    color: colors.danger,
+    color: colors.textMuted,
     fontSize: 18,
     padding: spacing.xs,
   },
@@ -472,19 +523,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   setIndex: {
-    color: colors.textMuted,
+    color: colors.primary,
     fontSize: fontSize.sm,
+    fontWeight: '800',
     width: 24,
   },
   setText: {
     color: colors.text,
     fontSize: fontSize.md,
+    fontWeight: '700',
     flex: 1,
   },
   swipeDelete: {
@@ -492,26 +545,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: 80,
-    borderRadius: 0,
   },
   swipeDeleteText: {
     color: colors.text,
     fontSize: fontSize.sm,
     fontWeight: '700',
+    letterSpacing: 1,
   },
   addSetRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.sm,
+    padding: spacing.sm,
     gap: spacing.sm,
+    backgroundColor: colors.surfaceLight,
   },
   setInput: {
     flex: 1,
-    backgroundColor: colors.surfaceLight,
+    backgroundColor: colors.background,
     color: colors.text,
     fontSize: fontSize.md,
+    fontWeight: '700',
     padding: spacing.sm,
-    borderRadius: 8,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: colors.border,
     textAlign: 'center',
@@ -520,12 +575,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: 8,
+    borderRadius: 4,
   },
   addSetBtnText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.sm,
-    fontWeight: '600',
+    fontWeight: '900',
+    letterSpacing: 1,
   },
   footerButtons: {
     alignItems: 'center',
@@ -533,18 +589,21 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
   },
   addExerciseBtn: {
-    backgroundColor: colors.surfaceLight,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     borderStyle: 'dashed',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: 6,
+    width: '100%',
+    alignItems: 'center',
   },
   addExerciseBtnText: {
     color: colors.primary,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   bottomBar: {
     flexDirection: 'row',
@@ -553,38 +612,48 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
     gap: spacing.sm,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
   cancelBtn: {
     flex: 1,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
   },
   cancelBtnText: {
     color: colors.textSecondary,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   finishBtn: {
     flex: 2,
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     alignItems: 'center',
   },
   finishBtnText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   emptyText: {
     color: colors.textMuted,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     textAlign: 'center',
     marginTop: spacing.xl,
+    letterSpacing: 1,
   },
+  // ── Exercise picker
   pickerContainer: {
     flex: 1,
   },
@@ -595,16 +664,19 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
   pickerTitle: {
     color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: fontSize.md,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   pickerCancel: {
     color: colors.primary,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   pickerSearch: {
     backgroundColor: colors.surface,
@@ -612,7 +684,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     padding: spacing.md,
     margin: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -626,16 +698,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   pickerName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   pickerMuscle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });

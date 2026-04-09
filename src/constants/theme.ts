@@ -1,15 +1,15 @@
 export const colors = {
-  background: '#121212',
-  surface: '#1E1E1E',
-  surfaceLight: '#2A2A2A',
-  primary: '#6C63FF',
-  primaryLight: '#8B83FF',
+  background: '#000000',
+  surface: '#111111',
+  surfaceLight: '#1A1A1A',
+  primary: '#C8F135',
+  primaryLight: '#D4F55A',
   text: '#FFFFFF',
-  textSecondary: '#A0A0A0',
-  textMuted: '#666666',
-  border: '#333333',
-  danger: '#FF5252',
-  success: '#4CAF50',
+  textSecondary: '#888888',
+  textMuted: '#444444',
+  border: '#222222',
+  danger: '#FF3B30',
+  success: '#C8F135',
 };
 
 export const spacing = {
@@ -18,11 +18,14 @@ export const spacing = {
   md: 16,
   lg: 24,
   xl: 32,
+  xxl: 48,
 };
 
 export const fontSize = {
+  xs: 11,
   sm: 13,
   md: 16,
   lg: 20,
   xl: 28,
+  xxl: 42,
 };

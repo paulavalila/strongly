@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useTemplateStore, WorkoutTemplate } from '../../src/stores/templateStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
@@ -96,6 +97,7 @@ function TemplateEditor({
   template: WorkoutTemplate;
   onBack: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const { exercises, addExercise } = useExerciseStore();
   const { addExerciseToTemplate, removeExerciseFromTemplate } = useTemplateStore();
   const [showAdd, setShowAdd] = useState(false);
@@ -134,12 +136,15 @@ function TemplateEditor({
   if (showAdd) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => { setShowAdd(false); setSearch(''); }}>
-            <Text style={styles.backText}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Add to {template.name}</Text>
-          <View style={{ width: 50 }} />
+        <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+          <Text style={styles.screenWordmark}>STRONGLY</Text>
+          <View style={styles.headerRow}>
+            <TouchableOpacity onPress={() => { setShowAdd(false); setSearch(''); }}>
+              <Text style={styles.backText}>← Back</Text>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Add to {template.name}</Text>
+            <View style={{ width: 50 }} />
+          </View>
         </View>
 
         <View style={styles.searchRow}>
@@ -194,12 +199,15 @@ function TemplateEditor({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.backText}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{template.name}</Text>
-        <View style={{ width: 50 }} />
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={styles.screenWordmark}>STRONGLY</Text>
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={onBack}>
+            <Text style={styles.backText}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{template.name}</Text>
+          <View style={{ width: 50 }} />
+        </View>
       </View>
 
       <FlatList
@@ -237,6 +245,7 @@ function TemplateEditor({
 }
 
 export default function TemplatesScreen() {
+  const insets = useSafeAreaInsets();
   const { templates } = useTemplateStore();
   const [editing, setEditing] = useState<WorkoutTemplate | null>(null);
 
@@ -251,6 +260,10 @@ export default function TemplatesScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={styles.screenWordmark}>STRONGLY</Text>
+        <Text style={styles.screenTitle}>TEMPLATES</Text>
+      </View>
       <FlatList
         data={templates}
         keyExtractor={(item) => item.id}
@@ -277,31 +290,51 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  screenWordmark: {
+    fontSize: fontSize.xs,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 4,
+    marginBottom: 2,
+  },
+  screenTitle: {
+    fontSize: fontSize.xl,
+    fontWeight: '900',
+    color: colors.text,
+    letterSpacing: 2,
+  },
   headerTitle: {
     color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: fontSize.md,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 2,
   },
   backText: {
     color: colors.primary,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   searchInput: {
+    flex: 1,
     backgroundColor: colors.surface,
     color: colors.text,
     fontSize: fontSize.md,
-    padding: spacing.md,
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    borderRadius: 10,
+    padding: spacing.sm,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -311,21 +344,27 @@ const styles = StyleSheet.create({
   },
   templateCard: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.lg,
+    borderRadius: 6,
+    padding: spacing.md,
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   templateName: {
     color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: fontSize.md,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   templateCount: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-    marginTop: 4,
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   exerciseRow: {
     flexDirection: 'row',
@@ -333,8 +372,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   exerciseInfo: {
     flexDirection: 'row',
@@ -343,46 +384,52 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   exerciseIndex: {
-    color: colors.textMuted,
-    fontSize: fontSize.md,
-    fontWeight: '700',
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: '800',
     width: 24,
   },
   exerciseName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   exerciseMuscle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
     marginTop: 2,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   removeText: {
-    color: colors.danger,
+    color: colors.textMuted,
     fontSize: 18,
     padding: spacing.xs,
   },
   addButton: {
-    backgroundColor: colors.surfaceLight,
-    padding: spacing.md,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
     borderStyle: 'dashed',
+    padding: spacing.md,
+    borderRadius: 6,
+    alignItems: 'center',
+    marginTop: spacing.sm,
   },
   addButtonText: {
     color: colors.primary,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   emptyText: {
     color: colors.textMuted,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     textAlign: 'center',
     marginTop: spacing.xl,
+    letterSpacing: 1,
   },
   searchRow: {
     flexDirection: 'row',
@@ -395,12 +442,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: 10,
+    borderRadius: 6,
   },
   newBtnText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 1,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -411,29 +459,32 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    borderRadius: 10,
+    borderRadius: 6,
   },
   createFromEmptyText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 1,
   },
-  // Modal styles
+  // Modal
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
   },
   modalContent: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
     padding: spacing.lg,
     paddingBottom: spacing.xl + 16,
+    borderTopWidth: 1,
+    borderColor: colors.border,
   },
   modalHandle: {
     width: 40,
-    height: 4,
+    height: 3,
     borderRadius: 2,
     backgroundColor: colors.textMuted,
     alignSelf: 'center',
@@ -441,21 +492,29 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     color: colors.text,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: fontSize.md,
+    fontWeight: '900',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     marginBottom: spacing.md,
   },
   modalInput: {
-    backgroundColor: colors.surfaceLight,
+    backgroundColor: colors.background,
     color: colors.text,
     fontSize: fontSize.md,
+    fontWeight: '700',
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.md,
   },
   modalLabel: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     marginBottom: spacing.sm,
   },
   muscleGrid: {
@@ -467,7 +526,7 @@ const styles = StyleSheet.create({
   muscleChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: 16,
+    borderRadius: 4,
     backgroundColor: colors.surfaceLight,
     borderWidth: 1,
     borderColor: colors.border,
@@ -478,24 +537,29 @@ const styles = StyleSheet.create({
   },
   muscleChipText: {
     color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   muscleChipTextActive: {
-    color: colors.text,
-    fontWeight: '600',
+    color: '#000000',
+    fontWeight: '900',
   },
   createBtn: {
     backgroundColor: colors.primary,
     padding: spacing.md,
-    borderRadius: 10,
+    borderRadius: 6,
     alignItems: 'center',
   },
   createBtnDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   createBtnText: {
-    color: colors.text,
+    color: '#000000',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
 });

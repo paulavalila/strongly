@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
@@ -7,13 +8,15 @@ import { useExerciseStore } from '../../src/stores/exerciseStore';
 import { Workout } from '../../src/types';
 
 function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
   const { getExercise } = useExerciseStore();
 
   return (
     <View style={styles.container}>
-      <View style={styles.detailHeader}>
+      <View style={[styles.detailHeader, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={styles.screenWordmark}>STRONGLY</Text>
         <TouchableOpacity onPress={onBack}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>← HISTORY</Text>
         </TouchableOpacity>
       </View>
 
@@ -70,6 +73,7 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
 }
 
 export default function HistoryScreen() {
+  const insets = useSafeAreaInsets();
   const { history, deleteWorkout } = useWorkoutStore();
   const { getExercise } = useExerciseStore();
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
@@ -87,6 +91,10 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={styles.screenWordmark}>STRONGLY</Text>
+        <Text style={styles.screenTitle}>HISTORY</Text>
+      </View>
       <FlatList
         data={history}
         keyExtractor={(item) => item.id}
@@ -149,52 +157,81 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  screenHeader: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  screenWordmark: {
+    fontSize: fontSize.xs,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 4,
+    marginBottom: 2,
+  },
+  screenTitle: {
+    fontSize: fontSize.xl,
+    fontWeight: '900',
+    color: colors.text,
+    letterSpacing: 2,
+  },
   historyList: {
     padding: spacing.md,
     paddingBottom: 40,
   },
   historyCard: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
+    borderRadius: 6,
     padding: spacing.md,
     marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   deleteAction: {
     backgroundColor: colors.danger,
     justifyContent: 'center',
     alignItems: 'center',
     width: 80,
-    borderRadius: 12,
+    borderRadius: 6,
     marginBottom: spacing.sm,
   },
   deleteActionText: {
     color: colors.text,
-    fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontSize: fontSize.xs,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   historyCardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 4,
   },
   historyName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   historyDate: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   historyExercises: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
-    marginTop: 4,
+    marginTop: 2,
   },
   historySets: {
     color: colors.textMuted,
-    fontSize: fontSize.sm,
-    marginTop: 2,
+    fontSize: fontSize.xs,
+    marginTop: 4,
+    letterSpacing: 0.5,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -202,46 +239,55 @@ const styles = StyleSheet.create({
     paddingTop: 120,
   },
   emptyTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
+    fontSize: fontSize.lg,
+    fontWeight: '800',
     color: colors.text,
     marginBottom: spacing.sm,
+    letterSpacing: 1,
   },
   emptyText: {
     color: colors.textMuted,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     textAlign: 'center',
   },
-  // Detail styles
+  // Detail view
   detailHeader: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   backText: {
     color: colors.primary,
-    fontSize: fontSize.md,
-    fontWeight: '600',
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   detailInfo: {
     padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
   detailTitle: {
     color: colors.text,
     fontSize: fontSize.xl,
-    fontWeight: '700',
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   detailDate: {
     color: colors.textSecondary,
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     marginTop: 4,
   },
   detailTime: {
-    color: colors.textMuted,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
     marginTop: 2,
+    fontWeight: '600',
+    letterSpacing: 1,
   },
   detailList: {
     padding: spacing.md,
@@ -249,44 +295,59 @@ const styles = StyleSheet.create({
   },
   detailCard: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: spacing.md,
+    borderRadius: 6,
     marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
   },
   detailCardHeader: {
-    marginBottom: spacing.sm,
+    padding: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   detailExName: {
     color: colors.text,
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   detailExMuscle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
+    color: colors.primary,
+    fontSize: fontSize.xs,
     marginTop: 2,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   detailSetRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   detailSetIndex: {
-    color: colors.textMuted,
+    color: colors.primary,
     fontSize: fontSize.sm,
+    fontWeight: '800',
     width: 24,
   },
   detailSetText: {
     color: colors.text,
     fontSize: fontSize.md,
+    fontWeight: '700',
   },
   volumeText: {
-    color: colors.primary,
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    marginTop: spacing.sm,
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    padding: spacing.md,
     textAlign: 'right',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });
