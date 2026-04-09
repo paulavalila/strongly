@@ -85,7 +85,7 @@ function ExerciseCard({ exerciseId, previousSets }: { exerciseId: string; previo
     const row = inputRows[index];
     const w = parseFloat(row.weight);
     const r = parseInt(row.reps, 10);
-    if (isNaN(w) || isNaN(r) || w < 0 || r <= 0) return;
+    if (isNaN(w) || isNaN(r) || w <= 0 || r <= 0) return;
     addSet(exerciseId, { weight: w, reps: r });
     setInputRows((prev) => prev.map((rr, i) => (i === index ? { weight: '', reps: '' } : rr)));
   };
