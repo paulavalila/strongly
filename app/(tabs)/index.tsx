@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,7 +7,9 @@ import {
   FlatList,
   TextInput,
   Alert,
+  Animated,
 } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
@@ -22,16 +24,38 @@ function SetRow({
   index: number;
   onRemove: () => void;
 }) {
-  return (
-    <View style={styles.setRow}>
-      <Text style={styles.setIndex}>{index + 1}</Text>
-      <Text style={styles.setText}>
-        {set.weight} lbs × {set.reps} reps
-      </Text>
-      <TouchableOpacity onPress={onRemove}>
-        <Text style={styles.removeText}>✕</Text>
+  const swipeableRef = useRef<Swipeable>(null);
+
+  const renderRightActions = (_progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
+    const scale = dragX.interpolate({
+      inputRange: [-80, 0],
+      outputRange: [1, 0.5],
+      extrapolate: 'clamp',
+    });
+    return (
+      <TouchableOpacity
+        style={styles.swipeDelete}
+        onPress={() => {
+          swipeableRef.current?.close();
+          onRemove();
+        }}
+      >
+        <Animated.Text style={[styles.swipeDeleteText, { transform: [{ scale }] }]}>
+          Delete
+        </Animated.Text>
       </TouchableOpacity>
-    </View>
+    );
+  };
+
+  return (
+    <Swipeable ref={swipeableRef} renderRightActions={renderRightActions} overshootRight={false}>
+      <View style={styles.setRow}>
+        <Text style={styles.setIndex}>{index + 1}</Text>
+        <Text style={styles.setText}>
+          {set.weight} lbs × {set.reps} reps
+        </Text>
+      </View>
+    </Swipeable>
   );
 }
 
@@ -342,7 +366,9 @@ const styles = StyleSheet.create({
   setRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -356,10 +382,17 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     flex: 1,
   },
-  removeText: {
-    color: colors.danger,
-    fontSize: 14,
-    padding: spacing.xs,
+  swipeDelete: {
+    backgroundColor: colors.danger,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    borderRadius: 0,
+  },
+  swipeDeleteText: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
   },
   addSetRow: {
     flexDirection: 'row',
