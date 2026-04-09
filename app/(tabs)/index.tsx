@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import {
   StyleSheet,
@@ -66,7 +66,7 @@ function SetRow({
   );
 }
 
-function ExerciseCard({ exerciseId, previousSets }: { exerciseId: string; previousSets?: WorkoutSet[] }) {
+function ExerciseCard({ exerciseId, previousSets, onSaveRequest }: { exerciseId: string; previousSets?: WorkoutSet[]; onSaveRequest?: (save: () => void) => void }) {
   const { getExercise } = useExerciseStore();
   const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout } =
     useWorkoutStore();
@@ -86,6 +86,22 @@ function ExerciseCard({ exerciseId, previousSets }: { exerciseId: string; previo
   };
 
   const addInputRow = () => setInputRows((prev) => [...prev, { weight: '', reps: '' }]);
+
+  const saveSets = () => {
+    inputRows.forEach((row) => {
+      const w = parseFloat(row.weight);
+      const r = parseInt(row.reps, 10);
+      if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
+        addSet(exerciseId, { weight: w, reps: r });
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (onSaveRequest) {
+      onSaveRequest(saveSets);
+    }
+  }, [inputRows, onSaveRequest]);
 
   const handleRemoveExercise = () => {
     Alert.alert(t.removeExerciseTitle, t.removeExerciseMsg(exercise?.name ?? ''), [
@@ -285,6 +301,7 @@ export default function WorkoutScreen() {
   const [showInlineAdd, setShowInlineAdd] = useState(false);
   const [quickAddName, setQuickAddName] = useState('');
   const { addExercise } = useExerciseStore();
+  const saveFunctionsRef = useRef<Map<string, () => void>>(new Map());
 
   const handleQuickAdd = () => {
     const name = quickAddName.trim();
@@ -415,6 +432,9 @@ export default function WorkoutScreen() {
 
 
   const handleFinish = () => {
+    // Save all input rows
+    saveFunctionsRef.current.forEach((saveFn) => saveFn());
+    
     const hasData = activeWorkout.exercises.some((e) => e.sets.length > 0);
     if (!hasData) {
       Alert.alert(t.emptyWorkoutTitle, t.emptyWorkoutMsg);
@@ -452,6 +472,7 @@ export default function WorkoutScreen() {
           <ExerciseCard
             exerciseId={item.exerciseId}
             previousSets={activeWorkout.templateId ? getPreviousWorkoutSets(activeWorkout.templateId, item.exerciseId) : undefined}
+            onSaveRequest={(saveFn) => saveFunctionsRef.current.set(item.exerciseId, saveFn)}
           />
         )}
         ListEmptyComponent={
