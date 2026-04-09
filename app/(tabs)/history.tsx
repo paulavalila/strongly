@@ -60,9 +60,6 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
                   </Text>
                 </View>
               ))}
-              <Text style={styles.volumeText}>
-                {t.volume}: {totalVolume.toLocaleString()} {t.weightUnit}
-              </Text>
             </View>
           );
         }}
