@@ -5,7 +5,6 @@ import { colors } from '../../src/constants/theme';
 function TabIcon({ label, focused }: { label: string; focused: boolean }) {
   const icons: Record<string, string> = {
     Workout: '🏋️',
-    Exercises: '📋',
     History: '📊',
     Templates: '⚙️',
   };
@@ -36,15 +35,6 @@ export default function TabLayout() {
           title: 'Workout',
           tabBarIcon: ({ focused }) => (
             <TabIcon label="Workout" focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="exercises"
-        options={{
-          title: 'Exercises',
-          tabBarIcon: ({ focused }) => (
-            <TabIcon label="Exercises" focused={focused} />
           ),
         }}
       />

@@ -7,10 +7,87 @@ import {
   TouchableOpacity,
   TextInput,
   Alert,
+  Modal,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useTemplateStore, WorkoutTemplate } from '../../src/stores/templateStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
+import { MuscleGroup } from '../../src/types';
+
+const MUSCLE_GROUPS: MuscleGroup[] = [
+  'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Full Body',
+];
+
+function NewExerciseModal({
+  visible,
+  onClose,
+  onCreate,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onCreate: (name: string, muscle: MuscleGroup) => void;
+}) {
+  const [name, setName] = useState('');
+  const [muscle, setMuscle] = useState<MuscleGroup>('Chest');
+
+  const handleCreate = () => {
+    if (!name.trim()) return;
+    onCreate(name.trim(), muscle);
+    setName('');
+    setMuscle('Chest');
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.modalOverlay}
+      >
+        <Pressable style={styles.modalOverlay} onPress={onClose}>
+          <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>New Exercise</Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Exercise name"
+              placeholderTextColor={colors.textMuted}
+              value={name}
+              onChangeText={setName}
+              autoFocus
+            />
+
+            <Text style={styles.modalLabel}>Muscle Group</Text>
+            <View style={styles.muscleGrid}>
+              {MUSCLE_GROUPS.map((g) => (
+                <TouchableOpacity
+                  key={g}
+                  style={[styles.muscleChip, muscle === g && styles.muscleChipActive]}
+                  onPress={() => setMuscle(g)}
+                >
+                  <Text style={[styles.muscleChipText, muscle === g && styles.muscleChipTextActive]}>
+                    {g}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              style={[styles.createBtn, !name.trim() && styles.createBtnDisabled]}
+              onPress={handleCreate}
+              disabled={!name.trim()}
+            >
+              <Text style={styles.createBtnText}>Create & Add</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
 
 function TemplateEditor({
   template,
@@ -19,9 +96,10 @@ function TemplateEditor({
   template: WorkoutTemplate;
   onBack: () => void;
 }) {
-  const { exercises } = useExerciseStore();
+  const { exercises, addExercise } = useExerciseStore();
   const { addExerciseToTemplate, removeExerciseFromTemplate } = useTemplateStore();
   const [showAdd, setShowAdd] = useState(false);
+  const [showNewModal, setShowNewModal] = useState(false);
   const [search, setSearch] = useState('');
 
   const templateExercises = template.exerciseIds
@@ -45,6 +123,14 @@ function TemplateEditor({
     ]);
   };
 
+  const handleCreateAndAdd = (name: string, muscle: MuscleGroup) => {
+    const newId = addExercise(name, muscle);
+    addExerciseToTemplate(template.id, newId);
+    setShowNewModal(false);
+    setShowAdd(false);
+    setSearch('');
+  };
+
   if (showAdd) {
     return (
       <View style={styles.container}>
@@ -56,14 +142,19 @@ function TemplateEditor({
           <View style={{ width: 50 }} />
         </View>
 
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search exercises..."
-          placeholderTextColor={colors.textMuted}
-          value={search}
-          onChangeText={setSearch}
-          autoFocus
-        />
+        <View style={styles.searchRow}>
+          <TextInput
+            style={[styles.searchInput, { flex: 1 }]}
+            placeholder="Search exercises..."
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+            autoFocus
+          />
+          <TouchableOpacity style={styles.newBtn} onPress={() => setShowNewModal(true)}>
+            <Text style={styles.newBtnText}>+ New</Text>
+          </TouchableOpacity>
+        </View>
 
         <FlatList
           data={available}
@@ -83,8 +174,19 @@ function TemplateEditor({
             </TouchableOpacity>
           )}
           ListEmptyComponent={
-            <Text style={styles.emptyText}>No more exercises to add</Text>
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No exercises found</Text>
+              <TouchableOpacity style={styles.createFromEmptyBtn} onPress={() => setShowNewModal(true)}>
+                <Text style={styles.createFromEmptyText}>Create "{search || 'new exercise'}"</Text>
+              </TouchableOpacity>
+            </View>
           }
+        />
+
+        <NewExerciseModal
+          visible={showNewModal}
+          onClose={() => setShowNewModal(false)}
+          onCreate={handleCreateAndAdd}
         />
       </View>
     );
@@ -281,5 +383,119 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     textAlign: 'center',
     marginTop: spacing.xl,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  newBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+  },
+  newBtnText: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    marginTop: spacing.xl,
+    gap: spacing.md,
+  },
+  createFromEmptyBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+  },
+  createFromEmptyText: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+  },
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  modalContent: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: spacing.lg,
+    paddingBottom: spacing.xl + 16,
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.textMuted,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    color: colors.text,
+    fontSize: fontSize.lg,
+    fontWeight: '700',
+    marginBottom: spacing.md,
+  },
+  modalInput: {
+    backgroundColor: colors.surfaceLight,
+    color: colors.text,
+    fontSize: fontSize.md,
+    padding: spacing.md,
+    borderRadius: 10,
+    marginBottom: spacing.md,
+  },
+  modalLabel: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    marginBottom: spacing.sm,
+  },
+  muscleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  muscleChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceLight,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  muscleChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  muscleChipText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+  },
+  muscleChipTextActive: {
+    color: colors.text,
+    fontWeight: '600',
+  },
+  createBtn: {
+    backgroundColor: colors.primary,
+    padding: spacing.md,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  createBtnDisabled: {
+    opacity: 0.5,
+  },
+  createBtnText: {
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '700',
   },
 });

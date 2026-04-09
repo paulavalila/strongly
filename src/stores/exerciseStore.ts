@@ -6,7 +6,7 @@ import { DEFAULT_EXERCISES } from '../constants/exercises';
 
 interface ExerciseStore {
   exercises: Exercise[];
-  addExercise: (name: string, muscleGroup: MuscleGroup) => void;
+  addExercise: (name: string, muscleGroup: MuscleGroup) => string;
   removeExercise: (id: string) => void;
   getExercise: (id: string) => Exercise | undefined;
 }
@@ -20,6 +20,7 @@ export const useExerciseStore = create<ExerciseStore>()(
         const id = `custom-${Date.now()}`;
         const exercise: Exercise = { id, name: name.trim(), muscleGroup, isCustom: true };
         set((state) => ({ exercises: [...state.exercises, exercise] }));
+        return id;
       },
 
       removeExercise: (id) => {
