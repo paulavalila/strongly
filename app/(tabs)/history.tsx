@@ -105,6 +105,16 @@ export default function HistoryScreen() {
             .map((e) => getExercise(e.exerciseId)?.name ?? 'Unknown')
             .join(', ');
 
+          const startTime = new Date(item.startedAt);
+          const durationMs = item.completedAt
+            ? new Date(item.completedAt).getTime() - startTime.getTime()
+            : null;
+          const durationStr = durationMs
+            ? durationMs >= 3600000
+              ? `${Math.floor(durationMs / 3600000)}h ${Math.floor((durationMs % 3600000) / 60000)}m`
+              : `${Math.floor(durationMs / 60000)}m`
+            : null;
+
           const renderRightActions = () => (
             <TouchableOpacity
               style={styles.deleteAction}
@@ -123,11 +133,22 @@ export default function HistoryScreen() {
                 <View style={styles.historyCardTop}>
                   <Text style={styles.historyName}>{item.name}</Text>
                   <Text style={styles.historyDate}>
-                    {new Date(item.startedAt).toLocaleDateString(undefined, {
+                    {startTime.toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',
                     })}
                   </Text>
+                </View>
+                <View style={styles.historyMeta}>
+                  <Text style={styles.historyMetaText}>
+                    {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </Text>
+                  {durationStr && (
+                    <>
+                      <Text style={styles.historyMetaDot}>·</Text>
+                      <Text style={styles.historyMetaText}>{durationStr}</Text>
+                    </>
+                  )}
                 </View>
                 <Text style={styles.historyExercises} numberOfLines={1}>
                   {exerciseNames || 'No exercises'}
@@ -141,7 +162,7 @@ export default function HistoryScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>📊 No Workouts Yet</Text>
+            <Text style={styles.emptyTitle}>No Workouts Yet</Text>
             <Text style={styles.emptyText}>
               Complete a workout to see it here
             </Text>
@@ -225,7 +246,23 @@ const styles = StyleSheet.create({
   historyExercises: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
-    marginTop: 2,
+    marginTop: 4,
+  },
+  historyMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: 4,
+  },
+  historyMetaText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  historyMetaDot: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
   },
   historySets: {
     color: colors.textMuted,
