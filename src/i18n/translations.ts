@@ -89,6 +89,7 @@ export const en = {
   saveExerciseMsg: 'Save this exercise to the current program or just add it for this workout?',
   saveOnce: 'Just this time',
   saveToProgram: 'Save to program',
+  addRow: '+ Add row',
 
   muscleGroupNames: {
     'Chest': 'Chest', 'Back': 'Back', 'Shoulders': 'Shoulders',
@@ -203,6 +204,7 @@ export const fi: Translations = {
   saveExerciseMsg: 'Tallennetaanko tämä liike nykyiseen ohjelmaan vai lisätäänkö vain tähän treeniin?',
   saveOnce: 'Vain tällä kertaa',
   saveToProgram: 'Tallenna ohjelmaan',
+  addRow: '+ Lisää toisto',
 
   muscleGroupNames: {
     'Chest': 'Rinta', 'Back': 'Selkä', 'Shoulders': 'Olkapäät',

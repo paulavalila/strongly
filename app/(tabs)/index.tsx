@@ -71,7 +71,10 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
   const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout, history } =
     useWorkoutStore();
   const t = useTranslation();
-  const [inputRows, setInputRows] = useState(() => new Array(3).fill(0).map(() => ({ weight: '', reps: '' })));
+  // start with no quick-entry rows; user can add rows with the "+ Add row" button
+  const [inputRows, setInputRows] = useState<{ weight: string; reps: string }[]>(() =>
+    Array.from({ length: 3 }, () => ({ weight: '', reps: '' })),
+  );
 
   const exercise = getExercise(exerciseId);
   const workoutExercise = activeWorkout?.exercises.find(
@@ -112,14 +115,16 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
         </TouchableOpacity>
       </View>
 
-      {workoutExercise?.sets.map((s, i) => (
-        <SetRow
-          key={i}
-          set={s}
-          index={i}
-          onRemove={() => removeSet(exerciseId, i)}
-        />
-      ))}
+      {workoutExercise?.sets
+        .filter((s) => !(s.weight === 0 && s.reps === 0))
+        .map((s, i) => (
+          <SetRow
+            key={i}
+            set={s}
+            index={i}
+            onRemove={() => removeSet(exerciseId, i)}
+          />
+        ))}
 
       {/* Three input rows for quick entry */}
       {inputRows.map((row, idx) => (
@@ -144,14 +149,11 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
             onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, reps: v.replace(/[^0-9]/g, '') } : r)))}
             onSubmitEditing={() => handleAddSetAt(idx)}
           />
-          <TouchableOpacity style={styles.addSetBtn} onPress={() => handleAddSetAt(idx)}>
-            <Text style={styles.addSetBtnText}>+</Text>
-          </TouchableOpacity>
         </View>
       ))}
 
       <TouchableOpacity style={[styles.addSetBtn, { alignSelf: 'flex-start', marginLeft: 16, marginTop: 8 }]} onPress={addInputRow}>
-        <Text style={styles.addSetBtnText}>+ Add row</Text>
+        <Text style={styles.addSetBtnText}>{t.addRow}</Text>
       </TouchableOpacity>
     </View>
   );
