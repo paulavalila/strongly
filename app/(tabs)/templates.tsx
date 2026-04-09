@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,12 +11,15 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from 'react-native';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useTemplateStore, WorkoutTemplate } from '../../src/stores/templateStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
 import { MuscleGroup } from '../../src/types';
+import { useTranslation } from '../../src/i18n';
 
 const MUSCLE_GROUPS: MuscleGroup[] = [
   'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Full Body',
@@ -33,6 +36,7 @@ function NewExerciseModal({
 }) {
   const [name, setName] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup>('Chest');
+  const t = useTranslation();
 
   const handleCreate = () => {
     if (!name.trim()) return;
@@ -50,18 +54,18 @@ function NewExerciseModal({
         <Pressable style={styles.modalOverlay} onPress={onClose}>
           <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>New Exercise</Text>
+            <Text style={styles.modalTitle}>{t.newExerciseTitle}</Text>
 
             <TextInput
               style={styles.modalInput}
-              placeholder="Exercise name"
+              placeholder={t.exerciseNamePlaceholder}
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
               autoFocus
             />
 
-            <Text style={styles.modalLabel}>Muscle Group</Text>
+            <Text style={styles.modalLabel}>{t.muscleGroup}</Text>
             <View style={styles.muscleGrid}>
               {MUSCLE_GROUPS.map((g) => (
                 <TouchableOpacity
@@ -81,7 +85,7 @@ function NewExerciseModal({
               onPress={handleCreate}
               disabled={!name.trim()}
             >
-              <Text style={styles.createBtnText}>Create & Add</Text>
+              <Text style={styles.createBtnText}>{t.createAndAdd}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -99,171 +103,168 @@ function TemplateEditor({
 }) {
   const insets = useSafeAreaInsets();
   const { exercises, addExercise } = useExerciseStore();
-  const { addExerciseToTemplate, removeExerciseFromTemplate } = useTemplateStore();
-  const [showAdd, setShowAdd] = useState(false);
-  const [showNewModal, setShowNewModal] = useState(false);
-  const [search, setSearch] = useState('');
+  const { addExerciseToTemplate, removeExerciseFromTemplate, reorderExercises } = useTemplateStore();
+  const t = useTranslation();
+  const [inputName, setInputName] = useState('');
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>('Chest');
+  const inputRef = useRef<TextInput>(null);
+
+  type ExerciseItem = NonNullable<ReturnType<typeof exercises.find>>;
 
   const templateExercises = template.exerciseIds
     .map((id) => exercises.find((e) => e.id === id))
-    .filter(Boolean);
+    .filter((e): e is ExerciseItem => !!e);
 
-  const available = exercises.filter(
-    (e) =>
-      !template.exerciseIds.includes(e.id) &&
-      e.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const handleAdd = () => {
+    const name = inputName.trim();
+    if (!name) return;
+    const newId = addExercise(name, selectedMuscle);
+    addExerciseToTemplate(template.id, newId);
+    setInputName('');
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
 
   const handleRemove = (exerciseId: string, name: string) => {
-    Alert.alert('Remove Exercise', `Remove "${name}" from ${template.name}?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t.removeExerciseTitle, t.removeExerciseFromTemplate(t.exerciseNames[exerciseId] ?? name, t.templateNames[template.id] ?? template.name), [
+      { text: t.cancel, style: 'cancel' },
       {
-        text: 'Remove',
+        text: t.remove,
         style: 'destructive',
         onPress: () => removeExerciseFromTemplate(template.id, exerciseId),
       },
     ]);
   };
 
-  const handleCreateAndAdd = (name: string, muscle: MuscleGroup) => {
-    const newId = addExercise(name, muscle);
-    addExerciseToTemplate(template.id, newId);
-    setShowNewModal(false);
-    setShowAdd(false);
-    setSearch('');
-  };
+  // renderItem removed (draggable) — using FlatList renderItem below
 
-  if (showAdd) {
-    return (
-      <View style={styles.container}>
+
+  return (
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <Text style={styles.screenWordmark}>STRONGLY</Text>
+          <Text style={styles.screenWordmark}>{t.appName}</Text>
           <View style={styles.headerRow}>
-            <TouchableOpacity onPress={() => { setShowAdd(false); setSearch(''); }}>
-              <Text style={styles.backText}>← Back</Text>
+            <TouchableOpacity onPress={onBack}>
+              <Text style={styles.backText}>{t.back}</Text>
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Add to {template.name}</Text>
+            <Text style={styles.headerTitle}>{t.templateNames[template.id] ?? template.name}</Text>
             <View style={{ width: 50 }} />
           </View>
         </View>
 
-        <View style={styles.searchRow}>
-          <TextInput
-            style={[styles.searchInput, { flex: 1 }]}
-            placeholder="Search exercises..."
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-            autoFocus
-          />
-          <TouchableOpacity style={styles.newBtn} onPress={() => setShowNewModal(true)}>
-            <Text style={styles.newBtnText}>+ New</Text>
-          </TouchableOpacity>
-        </View>
-
         <FlatList
-          data={available}
+          data={templateExercises}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.exerciseRow}
-              onPress={() => {
-                addExerciseToTemplate(template.id, item.id);
-                setShowAdd(false);
-                setSearch('');
-              }}
-            >
-              <Text style={styles.exerciseName}>{item.name}</Text>
-              <Text style={styles.exerciseMuscle}>{item.muscleGroup}</Text>
-            </TouchableOpacity>
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item, index }) => (
+            <View style={styles.exerciseRow}>
+              <View style={styles.exerciseInfo}>
+                <Text style={styles.exerciseIndex}>{index + 1}</Text>
+                <View>
+                  <Text style={styles.exerciseName}>{t.exerciseNames[item.id] ?? item.name}</Text>
+                  <Text style={styles.exerciseMuscle}>{t.muscleGroupNames[item.muscleGroup] ?? item.muscleGroup}</Text>
+                </View>
+              </View>
+              <TouchableOpacity onPress={() => handleRemove(item.id, item.name)}>
+                <Text style={styles.removeText}>✕</Text>
+              </TouchableOpacity>
+            </View>
           )}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No exercises found</Text>
-              <TouchableOpacity style={styles.createFromEmptyBtn} onPress={() => setShowNewModal(true)}>
-                <Text style={styles.createFromEmptyText}>Create "{search || 'new exercise'}"</Text>
-              </TouchableOpacity>
+            <Text style={styles.emptyText}>{t.noExercisesInTemplate}</Text>
+          }
+          ListFooterComponent={
+            <View style={styles.addSection}>
+              <View style={styles.addRow}>
+                <TextInput
+                  ref={inputRef}
+                  style={styles.addInput}
+                  placeholder={t.exerciseNamePlaceholder}
+                  placeholderTextColor={colors.textMuted}
+                  value={inputName}
+                  onChangeText={setInputName}
+                  onSubmitEditing={handleAdd}
+                  returnKeyType="done"
+                  autoCapitalize="words"
+                />
+                <TouchableOpacity
+                  style={[styles.addPlusBtn, !inputName.trim() && styles.addPlusBtnDisabled]}
+                  onPress={handleAdd}
+                  disabled={!inputName.trim()}
+                >
+                  <Text style={styles.addPlusBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipRow}
+                keyboardShouldPersistTaps="handled"
+              >
+                {MUSCLE_GROUPS.map((g) => (
+                  <TouchableOpacity
+                    key={g}
+                    style={[styles.chip, selectedMuscle === g && styles.chipActive]}
+                    onPress={() => setSelectedMuscle(g)}
+                  >
+                    <Text style={[styles.chipText, selectedMuscle === g && styles.chipTextActive]}>
+                      {t.muscleGroupNames[g] ?? g}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
             </View>
           }
         />
-
-        <NewExerciseModal
-          visible={showNewModal}
-          onClose={() => setShowNewModal(false)}
-          onCreate={handleCreateAndAdd}
-        />
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>STRONGLY</Text>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={onBack}>
-            <Text style={styles.backText}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{template.name}</Text>
-          <View style={{ width: 50 }} />
-        </View>
-      </View>
-
-      <FlatList
-        data={templateExercises}
-        keyExtractor={(item) => item!.id}
-        contentContainerStyle={styles.listContent}
-        renderItem={({ item, index }) => (
-          <View style={styles.exerciseRow}>
-            <View style={styles.exerciseInfo}>
-              <Text style={styles.exerciseIndex}>{index + 1}</Text>
-              <View>
-                <Text style={styles.exerciseName}>{item!.name}</Text>
-                <Text style={styles.exerciseMuscle}>{item!.muscleGroup}</Text>
-              </View>
-            </View>
-            <TouchableOpacity onPress={() => handleRemove(item!.id, item!.name)}>
-              <Text style={styles.removeText}>✕</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>No exercises in this template</Text>
-        }
-        ListFooterComponent={
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => setShowAdd(true)}
-          >
-            <Text style={styles.addButtonText}>+ Add Exercise</Text>
-          </TouchableOpacity>
-        }
-      />
-    </View>
+      </KeyboardAvoidingView>
   );
 }
 
 export default function TemplatesScreen() {
   const insets = useSafeAreaInsets();
-  const { templates } = useTemplateStore();
+  const { templates, addTemplate, deleteTemplate, pendingEditId, setPendingEditId } = useTemplateStore();
+  const t = useTranslation();
   const [editing, setEditing] = useState<WorkoutTemplate | null>(null);
+  const [showNewSplit, setShowNewSplit] = useState(false);
+  const [splitName, setSplitName] = useState('');
 
-  // Re-read from store so edits are reflected
+  useEffect(() => {
+    if (pendingEditId) {
+      const tmpl = templates.find((t) => t.id === pendingEditId);
+      if (tmpl) setEditing(tmpl);
+      setPendingEditId(null);
+    }
+  }, [pendingEditId]);
+
   const currentTemplate = editing
-    ? templates.find((t) => t.id === editing.id) ?? null
+    ? templates.find((tmpl) => tmpl.id === editing.id) ?? null
     : null;
 
   if (currentTemplate) {
     return <TemplateEditor template={currentTemplate} onBack={() => setEditing(null)} />;
   }
 
+  const handleCreateSplit = () => {
+    if (!splitName.trim()) return;
+    addTemplate(splitName.trim());
+    setSplitName('');
+    setShowNewSplit(false);
+  };
+
+  const handleDeleteSplit = (item: WorkoutTemplate) => {
+    Alert.alert(t.deleteSplit, t.deleteSplitMsg(item.name), [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.remove, style: 'destructive', onPress: () => deleteTemplate(item.id) },
+    ]);
+  };
+
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>STRONGLY</Text>
-        <Text style={styles.screenTitle}>TEMPLATES</Text>
+        <Text style={styles.screenWordmark}>{t.appName}</Text>
+        <Text style={styles.screenTitle}>{t.templates}</Text>
       </View>
+
       <FlatList
         data={templates}
         keyExtractor={(item) => item.id}
@@ -272,14 +273,54 @@ export default function TemplatesScreen() {
           <TouchableOpacity
             style={styles.templateCard}
             onPress={() => setEditing(item)}
+            onLongPress={() => handleDeleteSplit(item)}
           >
-            <Text style={styles.templateName}>{item.name}</Text>
-            <Text style={styles.templateCount}>
-              {item.exerciseIds.length} exercises
-            </Text>
+            <View>
+              <Text style={styles.templateName}>{item.name}</Text>
+              <Text style={styles.templateCount}>{t.exercises(item.exerciseIds.length)}</Text>
+            </View>
+            <Text style={styles.templateChevron}>›</Text>
           </TouchableOpacity>
         )}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>{t.noTemplates}</Text>
+            <Text style={styles.emptySubText}>{t.noTemplatesMsg}</Text>
+          </View>
+        }
+        ListFooterComponent={
+          <TouchableOpacity style={styles.newSplitBtn} onPress={() => setShowNewSplit(true)}>
+            <Text style={styles.newSplitBtnText}>{t.newSplit}</Text>
+          </TouchableOpacity>
+        }
       />
+
+      <Modal visible={showNewSplit} transparent animationType="slide">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={styles.modalOverlay} onPress={() => setShowNewSplit(false)}>
+            <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
+              <View style={styles.modalHandle} />
+              <Text style={styles.modalTitle}>{t.newSplitTitle}</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder={t.splitNamePlaceholder}
+                placeholderTextColor={colors.textMuted}
+                value={splitName}
+                onChangeText={setSplitName}
+                onSubmitEditing={handleCreateSplit}
+                autoFocus
+              />
+              <TouchableOpacity
+                style={[styles.createBtn, !splitName.trim() && styles.createBtnDisabled]}
+                onPress={handleCreateSplit}
+                disabled={!splitName.trim()}
+              >
+                <Text style={styles.createBtnText}>{t.createAndAdd}</Text>
+              </TouchableOpacity>
+            </Pressable>
+          </Pressable>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -366,6 +407,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
   },
+  templateChevron: {
+    color: colors.textMuted,
+    fontSize: 24,
+    fontWeight: '300',
+  },
   exerciseRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,6 +422,21 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  exerciseRowDragging: {
+    opacity: 0.9,
+    borderColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  dragHandle: {
+    paddingRight: spacing.sm,
+  },
+  dragHandleText: {
+    color: colors.textMuted,
+    fontSize: 16,
   },
   exerciseInfo: {
     flexDirection: 'row',
@@ -408,21 +469,73 @@ const styles = StyleSheet.create({
     fontSize: 18,
     padding: spacing.xs,
   },
-  addButton: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-    padding: spacing.md,
-    borderRadius: 6,
+  addSection: {
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  addRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     marginTop: spacing.sm,
+    gap: spacing.sm,
   },
-  addButtonText: {
-    color: colors.primary,
-    fontSize: fontSize.sm,
+  addInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontSize: fontSize.md,
     fontWeight: '700',
-    letterSpacing: 2,
+    padding: spacing.sm,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
     textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  addPlusBtn: {
+    backgroundColor: colors.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addPlusBtnDisabled: {
+    opacity: 0.35,
+  },
+  addPlusBtnText: {
+    color: '#000000',
+    fontSize: 24,
+    fontWeight: '900',
+    lineHeight: 28,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 4,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  chipTextActive: {
+    color: '#000000',
+    fontWeight: '900',
   },
   emptyText: {
     color: colors.textMuted,
@@ -431,23 +544,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     letterSpacing: 1,
   },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  newBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 6,
-  },
-  newBtnText: {
-    color: '#000000',
-    fontSize: fontSize.sm,
-    fontWeight: '900',
+  emptySubText: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    textAlign: 'center',
+    marginTop: spacing.xs,
     letterSpacing: 1,
   },
   emptyContainer: {
@@ -455,17 +556,21 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     gap: spacing.md,
   },
-  createFromEmptyBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+  newSplitBtn: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    padding: spacing.md,
     borderRadius: 6,
+    alignItems: 'center',
+    marginTop: spacing.sm,
   },
-  createFromEmptyText: {
-    color: '#000000',
+  newSplitBtnText: {
+    color: colors.primary,
     fontSize: fontSize.sm,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontWeight: '700',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   // Modal
   modalOverlay: {

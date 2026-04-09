@@ -1,7 +1,10 @@
 import { Tabs } from 'expo-router';
 import { colors } from '../../src/constants/theme';
+import { useTranslation } from '../../src/i18n';
 
 export default function TabLayout() {
+  const t = useTranslation();
+
   return (
     <Tabs
       screenOptions={{
@@ -18,9 +21,9 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontWeight: '700', letterSpacing: 1, fontSize: 11 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'WORKOUT' }} />
-      <Tabs.Screen name="history" options={{ title: 'HISTORY' }} />
-      <Tabs.Screen name="templates" options={{ title: 'TEMPLATES' }} />
+      <Tabs.Screen name="index" options={{ title: t.tabWorkout }} />
+      <Tabs.Screen name="history" options={{ title: t.tabHistory }} />
+      <Tabs.Screen name="templates" options={{ title: t.tabTemplates }} />
     </Tabs>
   );
 }

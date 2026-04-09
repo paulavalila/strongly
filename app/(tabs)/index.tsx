@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useRouter } from 'expo-router';
 import {
   StyleSheet,
   Text,
@@ -8,6 +9,8 @@ import {
   TextInput,
   Alert,
   Animated,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
@@ -15,6 +18,8 @@ import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
 import { WorkoutSet } from '../../src/types';
+import { useTranslation } from '../../src/i18n';
+import { useSettingsStore } from '../../src/stores/settingsStore';
 
 function SetRow({
   set,
@@ -26,6 +31,7 @@ function SetRow({
   onRemove: () => void;
 }) {
   const swipeableRef = useRef<Swipeable>(null);
+  const t = useTranslation();
 
   const renderRightActions = (_progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
     const scale = dragX.interpolate({
@@ -42,7 +48,7 @@ function SetRow({
         }}
       >
         <Animated.Text style={[styles.swipeDeleteText, { transform: [{ scale }] }]}>
-          Delete
+          {t.deleteAction}
         </Animated.Text>
       </TouchableOpacity>
     );
@@ -53,7 +59,7 @@ function SetRow({
       <View style={styles.setRow}>
         <Text style={styles.setIndex}>{index + 1}</Text>
         <Text style={styles.setText}>
-          {set.weight} lbs × {set.reps} reps
+          {set.weight} {t.weightUnit} × {set.reps} {t.repsUnit}
         </Text>
       </View>
     </Swipeable>
@@ -64,8 +70,10 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
   const { getExercise } = useExerciseStore();
   const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout } =
     useWorkoutStore();
+  const t = useTranslation();
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
+  const repsRef = useRef<import('react-native').TextInput>(null);
 
   const exercise = getExercise(exerciseId);
   const workoutExercise = activeWorkout?.exercises.find(
@@ -77,15 +85,15 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
     const r = parseInt(reps, 10);
     if (isNaN(w) || isNaN(r) || w < 0 || r <= 0) return;
     addSet(exerciseId, { weight: w, reps: r });
-    setWeight(weight);
-    setReps(reps);
+    setReps('');
+    repsRef.current?.focus();
   };
 
   const handleRemoveExercise = () => {
-    Alert.alert('Remove Exercise', `Remove ${exercise?.name}?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t.removeExerciseTitle, t.removeExerciseMsg(exercise?.name ?? ''), [
+      { text: t.cancel, style: 'cancel' },
       {
-        text: 'Remove',
+        text: t.remove,
         style: 'destructive',
         onPress: () => removeExerciseFromWorkout(exerciseId),
       },
@@ -96,8 +104,8 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
     <View style={styles.exerciseCard}>
       <View style={styles.exerciseCardHeader}>
         <View>
-          <Text style={styles.exerciseCardName}>{exercise?.name ?? 'Unknown'}</Text>
-          <Text style={styles.exerciseCardMuscle}>{exercise?.muscleGroup}</Text>
+          <Text style={styles.exerciseCardName}>{t.exerciseNames[exercise?.id ?? ''] ?? exercise?.name ?? t.noExercises2}</Text>
+          <Text style={styles.exerciseCardMuscle}>{t.muscleGroupNames[exercise?.muscleGroup ?? ''] ?? exercise?.muscleGroup}</Text>
         </View>
         <TouchableOpacity onPress={handleRemoveExercise}>
           <Text style={styles.removeExerciseText}>✕</Text>
@@ -116,23 +124,27 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
       <View style={styles.addSetRow}>
         <TextInput
           style={styles.setInput}
-          placeholder="lbs"
+          placeholder={t.lbsPlaceholder}
           placeholderTextColor={colors.textMuted}
           keyboardType="decimal-pad"
+          returnKeyType="next"
           value={weight}
-          onChangeText={setWeight}
+          onChangeText={(v) => setWeight(v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))}
+          onSubmitEditing={() => repsRef.current?.focus()}
+          blurOnSubmit={false}
         />
+        <Text style={styles.setInputSeparator}>×</Text>
         <TextInput
+          ref={repsRef}
           style={styles.setInput}
-          placeholder="reps"
+          placeholder={t.repsPlaceholder}
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
+          returnKeyType="done"
           value={reps}
-          onChangeText={setReps}
+          onChangeText={(v) => setReps(v.replace(/[^0-9]/g, ''))}
+          onSubmitEditing={handleAddSet}
         />
-        <TouchableOpacity style={styles.addSetBtn} onPress={handleAddSet}>
-          <Text style={styles.addSetBtnText}>+ Set</Text>
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -141,20 +153,21 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
 function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
   const { exercises } = useExerciseStore();
   const { activeWorkout } = useWorkoutStore();
+  const t = useTranslation();
   const [search, setSearch] = useState('');
 
   const alreadyAdded = new Set(activeWorkout?.exercises.map((e) => e.exerciseId));
   const filtered = exercises.filter(
     (e) =>
       !alreadyAdded.has(e.id) &&
-      e.name.toLowerCase().includes(search.toLowerCase()),
+      (t.exerciseNames[e.id] ?? e.name).toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
     <View style={styles.pickerContainer}>
       <TextInput
         style={styles.pickerSearch}
-        placeholder="Search exercises to add..."
+        placeholder={t.searchExercises}
         placeholderTextColor={colors.textMuted}
         value={search}
         onChangeText={setSearch}
@@ -169,12 +182,12 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
             style={styles.pickerRow}
             onPress={() => onSelect(item.id)}
           >
-            <Text style={styles.pickerName}>{item.name}</Text>
-            <Text style={styles.pickerMuscle}>{item.muscleGroup}</Text>
+            <Text style={styles.pickerName}>{t.exerciseNames[item.id] ?? item.name}</Text>
+            <Text style={styles.pickerMuscle}>{t.muscleGroupNames[item.muscleGroup] ?? item.muscleGroup}</Text>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
-          <Text style={styles.emptyText}>No exercises available</Text>
+          <Text style={styles.emptyText}>{t.noExercises}</Text>
         }
       />
     </View>
@@ -183,33 +196,32 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
 
 import { useTemplateStore } from '../../src/stores/templateStore';
 
-const TEMPLATE_ORDER = ['leg-day', 'back-chest', 'biceps-shoulders'];
-
 function getNextTemplateId(history: { name: string }[], templates: { id: string; name: string }[]): string {
-  // Find the last completed workout that matches a template
+  if (templates.length === 0) return '';
   for (const workout of history) {
-    const matched = templates.find((t) => t.name === workout.name);
-    if (matched) {
-      const idx = TEMPLATE_ORDER.indexOf(matched.id);
-      if (idx !== -1) {
-        return TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
-      }
+    const idx = templates.findIndex((t) => t.name === workout.name);
+    if (idx !== -1) {
+      return templates[(idx + 1) % templates.length].id;
     }
   }
-  return TEMPLATE_ORDER[0];
+  return templates[0].id;
 }
 
 export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
     useWorkoutStore();
-  const { templates } = useTemplateStore();
+  const { templates, setPendingEditId } = useTemplateStore();
+  const t = useTranslation();
+  const { language, setLanguage } = useSettingsStore();
+  const router = useRouter();
   const [showPicker, setShowPicker] = useState(false);
   const [showOtherTemplates, setShowOtherTemplates] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   if (!activeWorkout) {
     const nextId = getNextTemplateId(history, templates);
-    const nextTemplate = templates.find((t) => t.id === nextId)!;
+    const nextTemplate = templates.find((t) => t.id === nextId);
     const otherTemplates = templates.filter((t) => t.id !== nextId);
 
     const handleStart = (templateId: string) => {
@@ -221,54 +233,99 @@ export default function WorkoutScreen() {
 
     return (
       <View style={styles.emptyContainer}>
-        <View style={[styles.wordmarkArea, { paddingTop: insets.top }]}>
-          <Text style={styles.wordmark}>STRONGLY</Text>
-        </View>
-
-        <View style={styles.idleContent}>
-          <Text style={styles.subtitle}>TODAY IS</Text>
-          <Text style={styles.nextWorkoutName}>{nextTemplate.name}</Text>
-          <Text style={styles.nextWorkoutCount}>
-            {nextTemplate.exerciseIds.length} exercises
-          </Text>
-
-          <TouchableOpacity
-            style={styles.startButton}
-            onPress={() => handleStart(nextId)}
-          >
-            <Text style={styles.startButtonText}>Start Workout</Text>
-          </TouchableOpacity>
-
-          {!showOtherTemplates ? (
-            <TouchableOpacity
-              style={styles.switchLink}
-              onPress={() => setShowOtherTemplates(true)}
-            >
-              <Text style={styles.switchLinkText}>Switch to a different workout</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.otherTemplates}>
-              <TouchableOpacity
-                style={styles.switchLink}
-                onPress={() => setShowOtherTemplates(false)}
-              >
-                <Text style={styles.switchLinkText}>← Back</Text>
-              </TouchableOpacity>
-              {otherTemplates.map((template) => (
+        <Modal visible={showSettings} transparent animationType="slide">
+          <Pressable style={styles.settingsOverlay} onPress={() => setShowSettings(false)}>
+            <Pressable style={[styles.settingsSheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+              <View style={styles.settingsHandle} />
+              <Text style={styles.settingsTitle}>{t.language}</Text>
+              {([
+                { code: null, label: t.systemDefault },
+                { code: 'en', label: t.english },
+                { code: 'fi', label: t.finnish },
+              ] as { code: 'en' | 'fi' | null; label: string }[]).map((opt) => (
                 <TouchableOpacity
-                  key={template.id}
-                  style={styles.otherTemplateCard}
-                  onPress={() => handleStart(template.id)}
+                  key={String(opt.code)}
+                  style={[styles.settingsOption, language === opt.code && styles.settingsOptionActive]}
+                  onPress={() => { setLanguage(opt.code); setShowSettings(false); }}
                 >
-                  <Text style={styles.otherTemplateName}>{template.name}</Text>
-                  <Text style={styles.otherTemplateCount}>
-                    {template.exerciseIds.length} exercises
+                  <Text style={[styles.settingsOptionText, language === opt.code && styles.settingsOptionTextActive]}>
+                    {opt.label}
                   </Text>
+                  {language === opt.code && <Text style={styles.settingsCheck}>✓</Text>}
                 </TouchableOpacity>
               ))}
-            </View>
-          )}
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        <View style={[styles.wordmarkArea, { paddingTop: insets.top }]}>
+          <Text style={styles.wordmark}>{t.appName}</Text>
+          <TouchableOpacity style={styles.settingsBtn} onPress={() => setShowSettings(true)}>
+            <Text style={styles.settingsBtnText}>⚙</Text>
+          </TouchableOpacity>
         </View>
+
+        {!nextTemplate ? (
+          <View style={styles.idleContent}>
+            <Text style={styles.subtitle}>{t.noTemplates}</Text>
+            <Text style={styles.nextWorkoutCount}>{t.noTemplatesMsg}</Text>
+            <TouchableOpacity style={styles.startButton} onPress={() => router.push('/(tabs)/templates')}>
+              <Text style={styles.startButtonText}>{t.newSplit}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.idleContent}>
+            <Text style={styles.subtitle}>{t.todayIs}</Text>
+            <TouchableOpacity onPress={() => {
+              setPendingEditId(nextTemplate.id);
+              router.push('/(tabs)/templates');
+            }}>
+              <Text style={styles.nextWorkoutName}>{nextTemplate.name}</Text>
+            </TouchableOpacity>
+            <Text style={styles.nextWorkoutCount}>
+              {t.exercises(nextTemplate.exerciseIds.length)}
+            </Text>
+
+            <TouchableOpacity
+              style={styles.startButton}
+              onPress={() => handleStart(nextId)}
+            >
+              <Text style={styles.startButtonText}>{t.startWorkout}</Text>
+            </TouchableOpacity>
+
+            {!showOtherTemplates ? (
+              otherTemplates.length > 0 && (
+                <TouchableOpacity
+                  style={styles.switchLink}
+                  onPress={() => setShowOtherTemplates(true)}
+                >
+                  <Text style={styles.switchLinkText}>{t.switchWorkout}</Text>
+                </TouchableOpacity>
+              )
+            ) : (
+              <View style={styles.otherTemplates}>
+                <TouchableOpacity
+                  style={styles.switchLink}
+                  onPress={() => setShowOtherTemplates(false)}
+                >
+                  <Text style={styles.switchLinkText}>{t.back}</Text>
+                </TouchableOpacity>
+                {otherTemplates.map((template) => (
+                  <TouchableOpacity
+                    key={template.id}
+                    style={styles.otherTemplateCard}
+                    onPress={() => handleStart(template.id)}
+                  >
+                    <Text style={styles.otherTemplateName}>{template.name}</Text>
+                    <Text style={styles.otherTemplateCount}>
+                      {t.exercises(template.exerciseIds.length)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
       </View>
     );
   }
@@ -277,9 +334,9 @@ export default function WorkoutScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.pickerHeader}>
-          <Text style={styles.pickerTitle}>Add Exercise</Text>
+          <Text style={styles.pickerTitle}>{t.addExerciseTitle}</Text>
           <TouchableOpacity onPress={() => setShowPicker(false)}>
-            <Text style={styles.pickerCancel}>Done</Text>
+            <Text style={styles.pickerCancel}>{t.done}</Text>
           </TouchableOpacity>
         </View>
         <ExercisePicker
@@ -295,19 +352,19 @@ export default function WorkoutScreen() {
   const handleFinish = () => {
     const hasData = activeWorkout.exercises.some((e) => e.sets.length > 0);
     if (!hasData) {
-      Alert.alert('Empty Workout', 'Add at least one set before finishing.');
+      Alert.alert(t.emptyWorkoutTitle, t.emptyWorkoutMsg);
       return;
     }
-    Alert.alert('Finish Workout', 'Save this workout?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Finish', onPress: finishWorkout },
+    Alert.alert(t.finishWorkoutTitle, t.finishWorkoutMsg, [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.finish, onPress: finishWorkout },
     ]);
   };
 
   const handleCancel = () => {
-    Alert.alert('Cancel Workout', 'Discard this workout?', [
-      { text: 'Keep Going', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: cancelWorkout },
+    Alert.alert(t.cancelWorkoutTitle, t.cancelWorkoutMsg, [
+      { text: t.keepGoing, style: 'cancel' },
+      { text: t.discard, style: 'destructive', onPress: cancelWorkout },
     ]);
   };
 
@@ -315,10 +372,10 @@ export default function WorkoutScreen() {
     <View style={styles.container}>
       <View style={[styles.workoutHeader, { paddingTop: insets.top + spacing.sm }]}>
         <View>
-          <Text style={styles.wordmarkSmall}>STRONGLY</Text>
+          <Text style={styles.wordmarkSmall}>{t.appName}</Text>
           <Text style={styles.workoutTitle}>{activeWorkout.name}</Text>
           <Text style={styles.workoutTime}>
-            Started {new Date(activeWorkout.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {t.started(new Date(activeWorkout.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}
           </Text>
         </View>
       </View>
@@ -330,7 +387,7 @@ export default function WorkoutScreen() {
         renderItem={({ item }) => <ExerciseCard exerciseId={item.exerciseId} />}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            Tap "Add Exercise" to get started
+            {t.tapToAdd}
           </Text>
         }
         ListFooterComponent={
@@ -339,7 +396,7 @@ export default function WorkoutScreen() {
               style={styles.addExerciseBtn}
               onPress={() => setShowPicker(true)}
             >
-              <Text style={styles.addExerciseBtnText}>+ Add Exercise</Text>
+              <Text style={styles.addExerciseBtnText}>{t.addExercise}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -347,10 +404,10 @@ export default function WorkoutScreen() {
 
       <View style={styles.bottomBar}>
         <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
-          <Text style={styles.cancelBtnText}>Cancel</Text>
+          <Text style={styles.cancelBtnText}>{t.cancel}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.finishBtn} onPress={handleFinish}>
-          <Text style={styles.finishBtnText}>Finish Workout</Text>
+          <Text style={styles.finishBtnText}>{t.finishWorkout}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -370,6 +427,68 @@ const styles = StyleSheet.create({
   wordmarkArea: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  settingsBtn: {
+    paddingBottom: 4,
+  },
+  settingsBtnText: {
+    fontSize: 22,
+    color: colors.textMuted,
+  },
+  // Settings modal
+  settingsOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  settingsSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: spacing.lg,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+  },
+  settingsHandle: {
+    width: 40,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.textMuted,
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  settingsTitle: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '800',
+    letterSpacing: 3,
+    marginBottom: spacing.md,
+  },
+  settingsOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  settingsOptionActive: {},
+  settingsOptionText: {
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  settingsOptionTextActive: {
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  settingsCheck: {
+    color: colors.primary,
+    fontSize: fontSize.md,
+    fontWeight: '800',
   },
   wordmark: {
     fontSize: fontSize.xxl,
@@ -576,6 +695,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     textAlign: 'center',
+  },
+  setInputSeparator: {
+    color: colors.textSecondary,
+    fontSize: fontSize.lg,
+    fontWeight: '700',
   },
   addSetBtn: {
     backgroundColor: colors.primary,

@@ -8,52 +8,14 @@ export interface WorkoutTemplate {
   exerciseIds: string[];
 }
 
-const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
-  {
-    id: 'leg-day',
-    name: 'Leg Day',
-    exerciseIds: [
-      'squat',
-      'leg-press',
-      'romanian-deadlift',
-      'leg-curl',
-      'leg-extension',
-      'calf-raises',
-      'lunges',
-    ],
-  },
-  {
-    id: 'back-chest',
-    name: 'Back / Chest',
-    exerciseIds: [
-      'bench-press',
-      'incline-bench-press',
-      'dumbbell-flyes',
-      'deadlift',
-      'barbell-row',
-      'lat-pulldown',
-      'seated-cable-row',
-      'cable-crossover',
-    ],
-  },
-  {
-    id: 'biceps-shoulders',
-    name: 'Biceps / Shoulders',
-    exerciseIds: [
-      'overhead-press',
-      'lateral-raises',
-      'arnold-press',
-      'face-pulls',
-      'barbell-curl',
-      'dumbbell-curl',
-      'hammer-curl',
-      'preacher-curl',
-    ],
-  },
-];
+const DEFAULT_TEMPLATES: WorkoutTemplate[] = [];
 
 interface TemplateStore {
   templates: WorkoutTemplate[];
+  pendingEditId: string | null;
+  setPendingEditId: (id: string | null) => void;
+  addTemplate: (name: string) => void;
+  deleteTemplate: (id: string) => void;
   addExerciseToTemplate: (templateId: string, exerciseId: string) => void;
   removeExerciseFromTemplate: (templateId: string, exerciseId: string) => void;
   reorderExercises: (templateId: string, exerciseIds: string[]) => void;
@@ -63,6 +25,21 @@ export const useTemplateStore = create<TemplateStore>()(
   persist(
     (set) => ({
       templates: DEFAULT_TEMPLATES,
+      pendingEditId: null,
+      setPendingEditId: (id) => set({ pendingEditId: id }),
+
+      addTemplate: (name) => {
+        const id = `template-${Date.now()}`;
+        set((state) => ({
+          templates: [...state.templates, { id, name: name.trim(), exerciseIds: [] }],
+        }));
+      },
+
+      deleteTemplate: (id) => {
+        set((state) => ({
+          templates: state.templates.filter((t) => t.id !== id),
+        }));
+      },
 
       addExerciseToTemplate: (templateId, exerciseId) => {
         set((state) => ({

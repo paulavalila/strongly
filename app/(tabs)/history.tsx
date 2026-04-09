@@ -6,17 +6,19 @@ import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
 import { Workout } from '../../src/types';
+import { useTranslation } from '../../src/i18n';
 
 function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { getExercise } = useExerciseStore();
+  const t = useTranslation();
 
   return (
     <View style={styles.container}>
       <View style={[styles.detailHeader, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>STRONGLY</Text>
+        <Text style={styles.screenWordmark}>{t.appName}</Text>
         <TouchableOpacity onPress={onBack}>
-          <Text style={styles.backText}>← HISTORY</Text>
+          <Text style={styles.backText}>{t.backToHistory}</Text>
         </TouchableOpacity>
       </View>
 
@@ -47,25 +49,25 @@ function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => vo
           return (
             <View style={styles.detailCard}>
               <View style={styles.detailCardHeader}>
-                <Text style={styles.detailExName}>{exercise?.name ?? 'Unknown'}</Text>
-                <Text style={styles.detailExMuscle}>{exercise?.muscleGroup}</Text>
+                <Text style={styles.detailExName}>{t.exerciseNames[exercise?.id ?? ''] ?? exercise?.name ?? t.noExercises2}</Text>
+                <Text style={styles.detailExMuscle}>{t.muscleGroupNames[exercise?.muscleGroup ?? ''] ?? exercise?.muscleGroup}</Text>
               </View>
               {item.sets.map((s, i) => (
                 <View key={i} style={styles.detailSetRow}>
                   <Text style={styles.detailSetIndex}>{i + 1}</Text>
                   <Text style={styles.detailSetText}>
-                    {s.weight} lbs × {s.reps} reps
+                    {s.weight} {t.weightUnit} × {s.reps} {t.repsUnit}
                   </Text>
                 </View>
               ))}
               <Text style={styles.volumeText}>
-                Volume: {totalVolume.toLocaleString()} lbs
+                {t.volume}: {totalVolume.toLocaleString()} {t.weightUnit}
               </Text>
             </View>
           );
         }}
         ListEmptyComponent={
-          <Text style={styles.emptyText}>No exercises recorded</Text>
+          <Text style={styles.emptyText}>{t.noExercisesRecorded}</Text>
         }
       />
     </View>
@@ -76,6 +78,7 @@ export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const { history, deleteWorkout } = useWorkoutStore();
   const { getExercise } = useExerciseStore();
+  const t = useTranslation();
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
 
   if (selectedWorkout) {
@@ -92,8 +95,8 @@ export default function HistoryScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.screenHeader, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>STRONGLY</Text>
-        <Text style={styles.screenTitle}>HISTORY</Text>
+        <Text style={styles.screenWordmark}>{t.appName}</Text>
+        <Text style={styles.screenTitle}>{t.history}</Text>
       </View>
       <FlatList
         data={history}
@@ -102,7 +105,10 @@ export default function HistoryScreen() {
         renderItem={({ item }) => {
           const totalSets = item.exercises.reduce((sum, e) => sum + e.sets.length, 0);
           const exerciseNames = item.exercises
-            .map((e) => getExercise(e.exerciseId)?.name ?? 'Unknown')
+            .map((e) => {
+              const ex = getExercise(e.exerciseId);
+              return ex ? (t.exerciseNames[ex.id] ?? ex.name) : t.noExercises2;
+            })
             .join(', ');
 
           const startTime = new Date(item.startedAt);
@@ -120,7 +126,7 @@ export default function HistoryScreen() {
               style={styles.deleteAction}
               onPress={() => handleDelete(item.id)}
             >
-              <Text style={styles.deleteActionText}>Delete</Text>
+              <Text style={styles.deleteActionText}>{t.deleteAction}</Text>
             </TouchableOpacity>
           );
 
@@ -151,10 +157,10 @@ export default function HistoryScreen() {
                   )}
                 </View>
                 <Text style={styles.historyExercises} numberOfLines={1}>
-                  {exerciseNames || 'No exercises'}
+                  {exerciseNames || t.noExercises2}
                 </Text>
                 <Text style={styles.historySets}>
-                  {item.exercises.length} exercise{item.exercises.length !== 1 ? 's' : ''} · {totalSets} set{totalSets !== 1 ? 's' : ''}
+                  {t.exercises(item.exercises.length)} · {t.sets(totalSets)}
                 </Text>
               </TouchableOpacity>
             </Swipeable>
@@ -162,9 +168,9 @@ export default function HistoryScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>No Workouts Yet</Text>
+            <Text style={styles.emptyTitle}>{t.noWorkoutsTitle}</Text>
             <Text style={styles.emptyText}>
-              Complete a workout to see it here
+              {t.noWorkoutsMsg}
             </Text>
           </View>
         }
