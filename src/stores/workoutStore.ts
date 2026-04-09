@@ -5,10 +5,12 @@ import { Workout, WorkoutExercise, WorkoutSet } from '../types';
 
 interface WorkoutStore {
   activeWorkout: Workout | null;
+  isEditing: boolean;
   history: Workout[];
 
   startWorkout: (name?: string) => void;
   startWorkoutFromTemplate: (templateId: string, name: string, exerciseIds: string[]) => void;
+  editWorkout: (workout: Workout) => void;
   cancelWorkout: () => void;
   finishWorkout: () => void;
 
@@ -26,6 +28,7 @@ export const useWorkoutStore = create<WorkoutStore>()(
   persist(
     (set, get) => ({
       activeWorkout: null,
+      isEditing: false,
       history: [],
 
       startWorkout: (name) => {
@@ -36,7 +39,7 @@ export const useWorkoutStore = create<WorkoutStore>()(
           completedAt: null,
           exercises: [],
         };
-        set({ activeWorkout: workout });
+        set({ activeWorkout: workout, isEditing: false });
       },
 
       startWorkoutFromTemplate: (templateId, name, exerciseIds) => {
@@ -48,24 +51,37 @@ export const useWorkoutStore = create<WorkoutStore>()(
           completedAt: null,
           exercises: exerciseIds.map((id) => ({ exerciseId: id, sets: [] })),
         };
-        set({ activeWorkout: workout });
+        set({ activeWorkout: workout, isEditing: false });
+      },
+
+      editWorkout: (workout) => {
+        set({ activeWorkout: workout, isEditing: true });
       },
 
       cancelWorkout: () => {
-        set({ activeWorkout: null });
+        set({ activeWorkout: null, isEditing: false });
       },
 
       finishWorkout: () => {
-        const { activeWorkout, history } = get();
+        const { activeWorkout, history, isEditing } = get();
         if (!activeWorkout) return;
         const completed: Workout = {
           ...activeWorkout,
           completedAt: new Date().toISOString(),
         };
-        set({
-          activeWorkout: null,
-          history: [completed, ...history],
-        });
+        if (isEditing) {
+          set({
+            activeWorkout: null,
+            isEditing: false,
+            history: history.map((w) => (w.id === completed.id ? completed : w)),
+          });
+        } else {
+          set({
+            activeWorkout: null,
+            isEditing: false,
+            history: [completed, ...history],
+          });
+        }
       },
 
       addExerciseToWorkout: (exerciseId) => {

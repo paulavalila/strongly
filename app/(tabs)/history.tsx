@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
@@ -11,38 +12,64 @@ import { useTranslation } from '../../src/i18n';
 function WorkoutDetail({ workout, onBack }: { workout: Workout; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { getExercise } = useExerciseStore();
+  const { editWorkout } = useWorkoutStore();
   const t = useTranslation();
-  const [isEditing, setIsEditing] = useState(false);
+  const router = useRouter();
+
+  const handleEdit = () => {
+    editWorkout(workout);
+    router.back();
+  };
+
+  const startTime = new Date(workout.startedAt);
+  const durationMs = workout.completedAt
+    ? new Date(workout.completedAt).getTime() - startTime.getTime()
+    : null;
+  const durationStr = durationMs
+    ? durationMs >= 3600000
+      ? `${Math.floor(durationMs / 3600000)}h ${Math.floor((durationMs % 3600000) / 60000)}m`
+      : `${Math.floor(durationMs / 60000)}m`
+    : null;
 
   return (
     <View style={styles.container}>
       <View style={[styles.detailHeader, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>{t.appName}</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.md }}>
-          <TouchableOpacity onPress={() => setIsEditing(!isEditing)}>
-            <Text style={styles.editText}>✎ Edit</Text>
-          </TouchableOpacity>
+        <View>
+          <Text style={styles.screenWordmark}>{t.appName}</Text>
+          <View style={styles.detailHeaderMeta}>
+            <Text style={styles.detailHeaderMetaText}>
+              {startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </Text>
+            {durationStr && (
+              <>
+                <Text style={styles.detailHeaderMetaDot}>·</Text>
+                <Text style={styles.detailHeaderMetaText}>{durationStr}</Text>
+              </>
+            )}
+          </View>
+        </View>
+        <TouchableOpacity onPress={handleEdit}>
+          <Text style={styles.editText}>✎ Edit</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.detailInfo}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={styles.detailTitle}>{workout.name}</Text>
+            <Text style={styles.detailDate}>
+              {new Date(workout.startedAt).toLocaleDateString(undefined, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </Text>
+          </View>
           <TouchableOpacity onPress={onBack}>
             <Text style={styles.backText}>{t.backToHistory}</Text>
           </TouchableOpacity>
         </View>
-      </View>
-
-      <View style={styles.detailInfo}>
-        <Text style={styles.detailTitle}>{workout.name}</Text>
-        <Text style={styles.detailDate}>
-          {new Date(workout.startedAt).toLocaleDateString(undefined, {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          })}
-        </Text>
-        <Text style={styles.detailTime}>
-          {new Date(workout.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          {workout.completedAt &&
-            ` – ${new Date(workout.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-        </Text>
       </View>
 
       <FlatList
@@ -139,7 +166,7 @@ export default function HistoryScreen() {
                 onPress={() => setSelectedWorkout(item)}
               >
                 <View style={styles.historyCardTop}>
-                  <View style={{ flex: 1 }}>
+                  <View>
                     <Text style={styles.historyName}>{item.name}</Text>
                     <Text style={styles.historyDate}>
                       {startTime.toLocaleDateString(undefined, {
@@ -159,9 +186,6 @@ export default function HistoryScreen() {
                       )}
                     </View>
                   </View>
-                  <TouchableOpacity onPress={() => setSelectedWorkout(item)}>
-                    <Text style={styles.editButtonCard}>✎</Text>
-                  </TouchableOpacity>
                 </View>
                 <Text style={styles.historyExercises} numberOfLines={1}>
                   {exerciseNames || t.noExercises2}
@@ -272,11 +296,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.xs,
   },
-  editButtonCard: {
-    color: colors.primary,
-    fontSize: fontSize.lg,
-    fontWeight: '700',
-  },
   historyExercises: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
@@ -323,10 +342,29 @@ const styles = StyleSheet.create({
   },
   // Detail view
   detailHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  detailHeaderMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  detailHeaderMetaText: {
+    color: colors.primary,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  detailHeaderMetaDot: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
   },
   backText: {
     color: colors.primary,
@@ -358,13 +396,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: fontSize.sm,
     marginTop: 4,
-  },
-  detailTime: {
-    color: colors.primary,
-    fontSize: fontSize.xs,
-    marginTop: 2,
-    fontWeight: '600',
-    letterSpacing: 1,
   },
   detailList: {
     padding: spacing.md,
