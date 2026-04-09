@@ -85,6 +85,11 @@ export const en = {
   muscleGroup: 'MUSCLE GROUP',
   createAndAdd: 'Create & Add',
 
+  saveExerciseTitle: 'Save exercise?',
+  saveExerciseMsg: 'Save this exercise to the current program or just add it for this workout?',
+  saveOnce: 'Just this time',
+  saveToProgram: 'Save to program',
+
   muscleGroupNames: {
     'Chest': 'Chest', 'Back': 'Back', 'Shoulders': 'Shoulders',
     'Biceps': 'Biceps', 'Triceps': 'Triceps', 'Legs': 'Legs',
@@ -193,6 +198,11 @@ export const fi: Translations = {
   exerciseNamePlaceholder: 'Liikkeen nimi',
   muscleGroup: 'LIHASRYHMÄ',
   createAndAdd: 'Luo ja lisää',
+
+  saveExerciseTitle: 'Tallennetaanko liike?',
+  saveExerciseMsg: 'Tallennetaanko tämä liike nykyiseen ohjelmaan vai lisätäänkö vain tähän treeniin?',
+  saveOnce: 'Vain tällä kertaa',
+  saveToProgram: 'Tallenna ohjelmaan',
 
   muscleGroupNames: {
     'Chest': 'Rinta', 'Back': 'Selkä', 'Shoulders': 'Olkapäät',

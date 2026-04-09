@@ -8,7 +8,7 @@ interface WorkoutStore {
   history: Workout[];
 
   startWorkout: (name?: string) => void;
-  startWorkoutFromTemplate: (name: string, exerciseIds: string[]) => void;
+  startWorkoutFromTemplate: (templateId: string, name: string, exerciseIds: string[]) => void;
   cancelWorkout: () => void;
   finishWorkout: () => void;
 
@@ -39,9 +39,10 @@ export const useWorkoutStore = create<WorkoutStore>()(
         set({ activeWorkout: workout });
       },
 
-      startWorkoutFromTemplate: (name, exerciseIds) => {
+      startWorkoutFromTemplate: (templateId, name, exerciseIds) => {
         const workout: Workout = {
           id: `w-${Date.now()}`,
+          templateId,
           name,
           startedAt: new Date().toISOString(),
           completedAt: null,

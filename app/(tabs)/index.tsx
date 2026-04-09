@@ -68,7 +68,7 @@ function SetRow({
 
 function ExerciseCard({ exerciseId }: { exerciseId: string }) {
   const { getExercise } = useExerciseStore();
-  const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout } =
+  const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout, history } =
     useWorkoutStore();
   const t = useTranslation();
   const [weight, setWeight] = useState('');
@@ -151,10 +151,12 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
 }
 
 function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
-  const { exercises } = useExerciseStore();
+  const { exercises, addExercise } = useExerciseStore();
   const { activeWorkout } = useWorkoutStore();
+  const { addExerciseToTemplate } = useTemplateStore();
   const t = useTranslation();
   const [search, setSearch] = useState('');
+  const [newExerciseName, setNewExerciseName] = useState('');
 
   const alreadyAdded = new Set(activeWorkout?.exercises.map((e) => e.exerciseId));
   const filtered = exercises.filter(
@@ -163,16 +165,66 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
       (t.exerciseNames[e.id] ?? e.name).toLowerCase().includes(search.toLowerCase()),
   );
 
+  const handleSelect = (id: string) => {
+    onSelect(id); // parent will add to workout
+    if (activeWorkout?.templateId) {
+      Alert.alert(t.saveExerciseTitle, t.saveExerciseMsg, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.saveOnce, onPress: () => {} },
+        { text: t.saveToProgram, onPress: () => addExerciseToTemplate(activeWorkout.templateId!, id) },
+      ]);
+    }
+  };
+
+  const handleCreateAndSelect = (name: string) => {
+    const safeName = name.trim() || 'New Exercise';
+    const newId = addExercise(safeName);
+    onSelect(newId);
+    setSearch('');
+    setNewExerciseName('');
+    if (activeWorkout?.templateId) {
+      Alert.alert(t.saveExerciseTitle, t.saveExerciseMsg, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.saveOnce, onPress: () => {} },
+        { text: t.saveToProgram, onPress: () => addExerciseToTemplate(activeWorkout.templateId!, newId) },
+      ]);
+    }
+  };
+
+  const exactMatch = search.trim() !== '' && exercises.some((e) => (t.exerciseNames[e.id] ?? e.name).toLowerCase() === search.trim().toLowerCase());
+
   return (
     <View style={styles.pickerContainer}>
-      <TextInput
-        style={styles.pickerSearch}
-        placeholder={t.searchExercises}
-        placeholderTextColor={colors.textMuted}
-        value={search}
-        onChangeText={setSearch}
-        autoFocus
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <TextInput
+          style={[styles.pickerSearch, { flex: 1 }]}
+          placeholder={t.searchExercises}
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          autoFocus
+        />
+        {!exactMatch && search.trim() !== '' && (
+          <TouchableOpacity style={[styles.newBtn, { marginLeft: 8 }]} onPress={() => handleCreateAndSelect(search)}>
+            <Text style={styles.newBtnText}>{t.createAndAdd}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Quick add field: allows typing a name and adding directly */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 8 }}>
+        <TextInput
+          style={[styles.pickerSearch, { flex: 1 }]}
+          placeholder={t.exerciseNamePlaceholder}
+          placeholderTextColor={colors.textMuted}
+          value={newExerciseName}
+          onChangeText={setNewExerciseName}
+        />
+        <TouchableOpacity style={[styles.newBtn, { marginLeft: 8 }]} onPress={() => handleCreateAndSelect(newExerciseName)}>
+          <Text style={styles.newBtnText}>{t.createAndAdd}</Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -180,10 +232,10 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.pickerRow}
-            onPress={() => onSelect(item.id)}
+            onPress={() => handleSelect(item.id)}
           >
             <Text style={styles.pickerName}>{t.exerciseNames[item.id] ?? item.name}</Text>
-            <Text style={styles.pickerMuscle}>{t.muscleGroupNames[item.muscleGroup] ?? item.muscleGroup}</Text>
+            <Text style={styles.pickerMuscle}>{t.muscleGroupNames[item.muscleGroup ?? ''] ?? item.muscleGroup}</Text>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
@@ -211,13 +263,31 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
     useWorkoutStore();
-  const { templates, setPendingEditId } = useTemplateStore();
+  const { templates, setPendingEditId, addExerciseToTemplate } = useTemplateStore();
   const t = useTranslation();
   const { language, setLanguage } = useSettingsStore();
   const router = useRouter();
-  const [showPicker, setShowPicker] = useState(false);
   const [showOtherTemplates, setShowOtherTemplates] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showInlineAdd, setShowInlineAdd] = useState(false);
+  const [quickAddName, setQuickAddName] = useState('');
+  const { addExercise } = useExerciseStore();
+
+  const handleQuickAdd = () => {
+    const name = quickAddName.trim();
+    if (!name) return;
+    const newId = addExercise(name);
+    addExerciseToWorkout(newId);
+    setQuickAddName('');
+    setShowInlineAdd(false);
+    if (activeWorkout?.templateId) {
+      Alert.alert(t.saveExerciseTitle, t.saveExerciseMsg, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.saveOnce, onPress: () => {} },
+        { text: t.saveToProgram, onPress: () => addExerciseToTemplate(activeWorkout.templateId!, newId) },
+      ]);
+    }
+  };
 
   if (!activeWorkout) {
     const nextId = getNextTemplateId(history, templates);
@@ -227,7 +297,7 @@ export default function WorkoutScreen() {
     const handleStart = (templateId: string) => {
       const template = templates.find((t) => t.id === templateId);
       if (!template) return;
-      startWorkoutFromTemplate(template.name, template.exerciseIds);
+      startWorkoutFromTemplate(template.id, template.name, template.exerciseIds);
       setShowOtherTemplates(false);
     };
 
@@ -330,24 +400,6 @@ export default function WorkoutScreen() {
     );
   }
 
-  if (showPicker) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.pickerHeader}>
-          <Text style={styles.pickerTitle}>{t.addExerciseTitle}</Text>
-          <TouchableOpacity onPress={() => setShowPicker(false)}>
-            <Text style={styles.pickerCancel}>{t.done}</Text>
-          </TouchableOpacity>
-        </View>
-        <ExercisePicker
-          onSelect={(id) => {
-            addExerciseToWorkout(id);
-            setShowPicker(false);
-          }}
-        />
-      </View>
-    );
-  }
 
   const handleFinish = () => {
     const hasData = activeWorkout.exercises.some((e) => e.sets.length > 0);
@@ -383,7 +435,7 @@ export default function WorkoutScreen() {
       <FlatList
         data={activeWorkout.exercises}
         keyExtractor={(item) => item.exerciseId}
-        contentContainerStyle={styles.exerciseList}
+        contentContainerStyle={[styles.exerciseList, showInlineAdd && { paddingBottom: 310 }]}
         renderItem={({ item }) => <ExerciseCard exerciseId={item.exerciseId} />}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
@@ -392,12 +444,33 @@ export default function WorkoutScreen() {
         }
         ListFooterComponent={
           <View style={styles.footerButtons}>
-            <TouchableOpacity
-              style={styles.addExerciseBtn}
-              onPress={() => setShowPicker(true)}
-            >
-              <Text style={styles.addExerciseBtnText}>{t.addExercise}</Text>
-            </TouchableOpacity>
+            {!showInlineAdd ? (
+              <TouchableOpacity
+                style={styles.addExerciseBtn}
+                onPress={() => setShowInlineAdd(true)}
+              >
+                <Text style={styles.addExerciseBtnText}>{t.addExercise}</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: '100%' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <TextInput
+                    style={[styles.pickerSearch, { flex: 1 }]}
+                    placeholder={t.exerciseNamePlaceholder}
+                    placeholderTextColor={colors.textMuted}
+                    value={quickAddName}
+                    onChangeText={setQuickAddName}
+                    autoFocus
+                  />
+                  <TouchableOpacity style={[styles.newBtn, { marginLeft: 8 }]} onPress={handleQuickAdd}>
+                    <Text style={styles.newBtnText}>{t.createAndAdd}</Text>
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity style={{ marginTop: 8 }} onPress={() => { setShowInlineAdd(false); setQuickAddName(''); }}>
+                  <Text style={styles.pickerCancel}>{t.cancel}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         }
       />
@@ -844,5 +917,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
+  },
+  newBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 6,
+  },
+  newBtnText: {
+    color: '#000000',
+    fontSize: fontSize.sm,
+    fontWeight: '900',
+    letterSpacing: 1,
   },
 });

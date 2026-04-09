@@ -11,7 +11,7 @@ export type MuscleGroup =
 export interface Exercise {
   id: string;
   name: string;
-  muscleGroup: MuscleGroup;
+  muscleGroup?: MuscleGroup;
   isCustom: boolean;
 }
 
@@ -27,6 +27,7 @@ export interface WorkoutExercise {
 
 export interface Workout {
   id: string;
+  templateId?: string;
   name: string;
   startedAt: string;
   completedAt: string | null;

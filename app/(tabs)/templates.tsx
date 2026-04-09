@@ -162,7 +162,7 @@ function TemplateEditor({
                 <Text style={styles.exerciseIndex}>{index + 1}</Text>
                 <View>
                   <Text style={styles.exerciseName}>{t.exerciseNames[item.id] ?? item.name}</Text>
-                  <Text style={styles.exerciseMuscle}>{t.muscleGroupNames[item.muscleGroup] ?? item.muscleGroup}</Text>
+                  <Text style={styles.exerciseMuscle}>{t.muscleGroupNames[item.muscleGroup ?? ''] ?? item.muscleGroup}</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={() => handleRemove(item.id, item.name)}>
