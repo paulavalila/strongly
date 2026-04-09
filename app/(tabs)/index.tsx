@@ -180,19 +180,39 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
   );
 }
 
+import { useTemplateStore } from '../../src/stores/templateStore';
+
 export default function WorkoutScreen() {
-  const { activeWorkout, startWorkout, finishWorkout, cancelWorkout, addExerciseToWorkout } =
+  const { activeWorkout, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
     useWorkoutStore();
+  const { templates } = useTemplateStore();
   const [showPicker, setShowPicker] = useState(false);
 
   if (!activeWorkout) {
+    const handleStartFromTemplate = (templateId: string) => {
+      const template = templates.find((t) => t.id === templateId);
+      if (!template) return;
+      startWorkoutFromTemplate(template.name, template.exerciseIds);
+    };
+
     return (
       <View style={styles.emptyContainer}>
         <Text style={styles.title}>💪 Strongly</Text>
-        <Text style={styles.subtitle}>Ready to train?</Text>
-        <TouchableOpacity style={styles.startButton} onPress={() => startWorkout()}>
-          <Text style={styles.startButtonText}>Start Workout</Text>
-        </TouchableOpacity>
+        <Text style={styles.subtitle}>Choose your workout</Text>
+        <View style={styles.templateList}>
+          {templates.map((template) => (
+            <TouchableOpacity
+              key={template.id}
+              style={styles.templateCard}
+              onPress={() => handleStartFromTemplate(template.id)}
+            >
+              <Text style={styles.templateName}>{template.name}</Text>
+              <Text style={styles.templateCount}>
+                {template.exerciseIds.length} exercises
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
     );
   }
@@ -303,16 +323,26 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.lg,
   },
-  startButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: 12,
+  templateList: {
+    width: '100%',
+    gap: spacing.sm,
   },
-  startButtonText: {
+  templateCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  templateName: {
     color: colors.text,
     fontSize: fontSize.lg,
     fontWeight: '700',
+  },
+  templateCount: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    marginTop: 4,
   },
   workoutHeader: {
     flexDirection: 'row',

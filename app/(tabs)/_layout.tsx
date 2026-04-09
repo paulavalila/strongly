@@ -7,6 +7,7 @@ function TabIcon({ label, focused }: { label: string; focused: boolean }) {
     Workout: '🏋️',
     Exercises: '📋',
     History: '📊',
+    Templates: '⚙️',
   };
   return (
     <Text style={{ fontSize: focused ? 22 : 20, opacity: focused ? 1 : 0.5 }}>
@@ -53,6 +54,15 @@ export default function TabLayout() {
           title: 'History',
           tabBarIcon: ({ focused }) => (
             <TabIcon label="History" focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="templates"
+        options={{
+          title: 'Templates',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="Templates" focused={focused} />
           ),
         }}
       />
