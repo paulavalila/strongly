@@ -182,37 +182,80 @@ function ExercisePicker({ onSelect }: { onSelect: (id: string) => void }) {
 
 import { useTemplateStore } from '../../src/stores/templateStore';
 
+const TEMPLATE_ORDER = ['leg-day', 'back-chest', 'biceps-shoulders'];
+
+function getNextTemplateId(history: { name: string }[], templates: { id: string; name: string }[]): string {
+  // Find the last completed workout that matches a template
+  for (const workout of history) {
+    const matched = templates.find((t) => t.name === workout.name);
+    if (matched) {
+      const idx = TEMPLATE_ORDER.indexOf(matched.id);
+      if (idx !== -1) {
+        return TEMPLATE_ORDER[(idx + 1) % TEMPLATE_ORDER.length];
+      }
+    }
+  }
+  return TEMPLATE_ORDER[0];
+}
+
 export default function WorkoutScreen() {
-  const { activeWorkout, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
+  const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
     useWorkoutStore();
   const { templates } = useTemplateStore();
   const [showPicker, setShowPicker] = useState(false);
+  const [showOtherTemplates, setShowOtherTemplates] = useState(false);
 
   if (!activeWorkout) {
-    const handleStartFromTemplate = (templateId: string) => {
+    const nextId = getNextTemplateId(history, templates);
+    const nextTemplate = templates.find((t) => t.id === nextId)!;
+    const otherTemplates = templates.filter((t) => t.id !== nextId);
+
+    const handleStart = (templateId: string) => {
       const template = templates.find((t) => t.id === templateId);
       if (!template) return;
       startWorkoutFromTemplate(template.name, template.exerciseIds);
+      setShowOtherTemplates(false);
     };
 
     return (
       <View style={styles.emptyContainer}>
         <Text style={styles.title}>💪 Strongly</Text>
-        <Text style={styles.subtitle}>Choose your workout</Text>
-        <View style={styles.templateList}>
-          {templates.map((template) => (
-            <TouchableOpacity
-              key={template.id}
-              style={styles.templateCard}
-              onPress={() => handleStartFromTemplate(template.id)}
-            >
-              <Text style={styles.templateName}>{template.name}</Text>
-              <Text style={styles.templateCount}>
-                {template.exerciseIds.length} exercises
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Text style={styles.subtitle}>Today is</Text>
+        <Text style={styles.nextWorkoutName}>{nextTemplate.name}</Text>
+        <Text style={styles.nextWorkoutCount}>
+          {nextTemplate.exerciseIds.length} exercises
+        </Text>
+
+        <TouchableOpacity
+          style={styles.startButton}
+          onPress={() => handleStart(nextId)}
+        >
+          <Text style={styles.startButtonText}>Start Workout</Text>
+        </TouchableOpacity>
+
+        {!showOtherTemplates ? (
+          <TouchableOpacity
+            style={styles.switchLink}
+            onPress={() => setShowOtherTemplates(true)}
+          >
+            <Text style={styles.switchLinkText}>Switch to a different workout</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.otherTemplates}>
+            {otherTemplates.map((template) => (
+              <TouchableOpacity
+                key={template.id}
+                style={styles.otherTemplateCard}
+                onPress={() => handleStart(template.id)}
+              >
+                <Text style={styles.otherTemplateName}>{template.name}</Text>
+                <Text style={styles.otherTemplateCount}>
+                  {template.exerciseIds.length} exercises
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </View>
     );
   }
@@ -323,26 +366,58 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.lg,
   },
-  templateList: {
-    width: '100%',
-    gap: spacing.sm,
+  nextWorkoutName: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: colors.primary,
+    marginBottom: spacing.xs,
   },
-  templateCard: {
-    backgroundColor: colors.surface,
+  nextWorkoutCount: {
+    fontSize: fontSize.md,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+  },
+  startButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
     borderRadius: 12,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginBottom: spacing.lg,
   },
-  templateName: {
+  startButtonText: {
     color: colors.text,
     fontSize: fontSize.lg,
     fontWeight: '700',
   },
-  templateCount: {
+  switchLink: {
+    paddingVertical: spacing.sm,
+  },
+  switchLinkText: {
+    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    textDecorationLine: 'underline',
+  },
+  otherTemplates: {
+    width: '100%',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  otherTemplateCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  otherTemplateName: {
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  otherTemplateCount: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
-    marginTop: 4,
+    marginTop: 2,
   },
   workoutHeader: {
     flexDirection: 'row',
