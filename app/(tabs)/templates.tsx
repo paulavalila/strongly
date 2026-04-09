@@ -141,7 +141,6 @@ function TemplateEditor({
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <Text style={styles.screenWordmark}>{t.appName}</Text>
           <View style={styles.headerRow}>
             <TouchableOpacity onPress={onBack}>
               <Text style={styles.backText}>{t.back}</Text>
@@ -261,7 +260,6 @@ export default function TemplatesScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.screenWordmark}>{t.appName}</Text>
         <Text style={styles.screenTitle}>{t.templates}</Text>
       </View>
 
