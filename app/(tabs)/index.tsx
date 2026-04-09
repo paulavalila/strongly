@@ -338,7 +338,6 @@ export default function WorkoutScreen() {
         </Modal>
 
         <View style={[styles.wordmarkArea, { paddingTop: insets.top }]}>
-          <Text style={styles.wordmark}>{t.appName}</Text>
           <TouchableOpacity style={styles.settingsBtn} onPress={() => setShowSettings(true)}>
             <Text style={styles.settingsBtnText}>⚙</Text>
           </TouchableOpacity>
@@ -433,7 +432,6 @@ export default function WorkoutScreen() {
     <View style={styles.container}>
       <View style={[styles.workoutHeader, { paddingTop: insets.top + spacing.sm }]}>
         <View>
-          <Text style={styles.wordmarkSmall}>{t.appName}</Text>
           <Text style={styles.workoutTitle}>{activeWorkout.name}</Text>
           <Text style={styles.workoutTime}>
             {t.started(new Date(activeWorkout.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}
