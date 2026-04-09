@@ -18,6 +18,7 @@ interface WorkoutStore {
   removeExerciseFromWorkout: (exerciseId: string) => void;
 
   addSet: (exerciseId: string, set: WorkoutSet) => void;
+  replaceExerciseSets: (exerciseId: string, sets: WorkoutSet[]) => void;
   updateSet: (exerciseId: string, setIndex: number, set: WorkoutSet) => void;
   removeSet: (exerciseId: string, setIndex: number) => void;
 
@@ -119,6 +120,19 @@ export const useWorkoutStore = create<WorkoutStore>()(
               e.exerciseId === exerciseId
                 ? { ...e, sets: [...e.sets, newSet] }
                 : e,
+            ),
+          },
+        });
+      },
+
+      replaceExerciseSets: (exerciseId, sets) => {
+        const { activeWorkout } = get();
+        if (!activeWorkout) return;
+        set({
+          activeWorkout: {
+            ...activeWorkout,
+            exercises: activeWorkout.exercises.map((e) =>
+              e.exerciseId === exerciseId ? { ...e, sets } : e,
             ),
           },
         });

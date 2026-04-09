@@ -8,12 +8,10 @@ import {
   FlatList,
   TextInput,
   Alert,
-  Animated,
   Modal,
   Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
@@ -21,65 +19,28 @@ import { WorkoutSet } from '../../src/types';
 import { useTranslation } from '../../src/i18n';
 import { useSettingsStore } from '../../src/stores/settingsStore';
 
-function SetRow({
-  set,
-  index,
-  onRemove,
-}: {
-  set: WorkoutSet;
-  index: number;
-  onRemove: () => void;
-}) {
-  const swipeableRef = useRef<Swipeable>(null);
-  const t = useTranslation();
-
-  const renderRightActions = (_progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
-    const scale = dragX.interpolate({
-      inputRange: [-80, 0],
-      outputRange: [1, 0.5],
-      extrapolate: 'clamp',
-    });
-    return (
-      <TouchableOpacity
-        style={styles.swipeDelete}
-        onPress={() => {
-          swipeableRef.current?.close();
-          onRemove();
-        }}
-      >
-        <Animated.Text style={[styles.swipeDeleteText, { transform: [{ scale }] }]}>
-          {t.deleteAction}
-        </Animated.Text>
-      </TouchableOpacity>
-    );
-  };
-
-  return (
-    <Swipeable ref={swipeableRef} renderRightActions={renderRightActions} overshootRight={false}>
-      <View style={styles.setRow}>
-        <Text style={styles.setIndex}>{index + 1}</Text>
-        <Text style={styles.setText}>
-          {set.weight} {t.weightUnit} × {set.reps} {t.repsUnit}
-        </Text>
-      </View>
-    </Swipeable>
-  );
-}
-
 function ExerciseCard({ exerciseId, previousSets, onSaveRequest }: { exerciseId: string; previousSets?: WorkoutSet[]; onSaveRequest?: (save: () => void) => void }) {
   const { getExercise } = useExerciseStore();
-  const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout } =
+  const { activeWorkout, replaceExerciseSets, removeExerciseFromWorkout } =
     useWorkoutStore();
   const t = useTranslation();
+  const workoutExercise = activeWorkout?.exercises.find((e) => e.exerciseId === exerciseId);
   // start with no quick-entry rows; user can add rows with the "+ Add row" button
   const [inputRows, setInputRows] = useState<{ weight: string; reps: string }[]>(() =>
-    Array.from({ length: 3 }, () => ({ weight: '', reps: '' })),
+    workoutExercise?.sets.length
+      ? workoutExercise.sets.map((set) => ({ weight: String(set.weight), reps: String(set.reps) }))
+      : Array.from({ length: 3 }, () => ({ weight: '', reps: '' })),
   );
 
   const exercise = getExercise(exerciseId);
-  const workoutExercise = activeWorkout?.exercises.find(
-    (e) => e.exerciseId === exerciseId,
-  );
+
+  useEffect(() => {
+    setInputRows(
+      workoutExercise?.sets.length
+        ? workoutExercise.sets.map((set) => ({ weight: String(set.weight), reps: String(set.reps) }))
+        : Array.from({ length: 3 }, () => ({ weight: '', reps: '' })),
+    );
+  }, [activeWorkout?.id, exerciseId]);
 
   const handleAddSetAt = (index: number) => {
     // Just for triggering keyboard dismiss, no action needed
@@ -88,20 +49,22 @@ function ExerciseCard({ exerciseId, previousSets, onSaveRequest }: { exerciseId:
   const addInputRow = () => setInputRows((prev) => [...prev, { weight: '', reps: '' }]);
 
   const saveSets = () => {
+    const parsedSets: WorkoutSet[] = [];
     inputRows.forEach((row) => {
       const w = parseFloat(row.weight);
       const r = parseInt(row.reps, 10);
       if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
-        addSet(exerciseId, { weight: w, reps: r });
+        parsedSets.push({ weight: w, reps: r });
       }
     });
+    replaceExerciseSets(exerciseId, parsedSets);
   };
 
   useEffect(() => {
     if (onSaveRequest) {
       onSaveRequest(saveSets);
     }
-  }, [inputRows, onSaveRequest]);
+  }, [inputRows, onSaveRequest, saveSets]);
 
   const handleRemoveExercise = () => {
     Alert.alert(t.removeExerciseTitle, t.removeExerciseMsg(exercise?.name ?? ''), [
@@ -125,17 +88,6 @@ function ExerciseCard({ exerciseId, previousSets, onSaveRequest }: { exerciseId:
           <Text style={styles.removeExerciseText}>✕</Text>
         </TouchableOpacity>
       </View>
-
-      {workoutExercise?.sets
-        .filter((s) => !(s.weight === 0 && s.reps === 0))
-        .map((s, i) => (
-          <SetRow
-            key={i}
-            set={s}
-            index={i}
-            onRemove={() => removeSet(exerciseId, i)}
-          />
-        ))}
 
       {/* Three input rows for quick entry */}
       {inputRows.map((row, idx) => (
@@ -303,6 +255,10 @@ export default function WorkoutScreen() {
   const { addExercise } = useExerciseStore();
   const saveFunctionsRef = useRef<Map<string, () => void>>(new Map());
 
+  useEffect(() => {
+    saveFunctionsRef.current.clear();
+  }, [activeWorkout?.id]);
+
   const handleQuickAdd = () => {
     const name = quickAddName.trim();
     if (!name) return;
@@ -434,12 +390,7 @@ export default function WorkoutScreen() {
   const handleFinish = () => {
     // Save all input rows
     saveFunctionsRef.current.forEach((saveFn) => saveFn());
-    
-    const hasData = activeWorkout.exercises.some((e) => e.sets.length > 0);
-    if (!hasData) {
-      Alert.alert(t.emptyWorkoutTitle, t.emptyWorkoutMsg);
-      return;
-    }
+
     Alert.alert(t.finishWorkoutTitle, t.finishWorkoutMsg, [
       { text: t.cancel, style: 'cancel' },
       { text: t.finish, onPress: finishWorkout },
@@ -466,7 +417,7 @@ export default function WorkoutScreen() {
 
       <FlatList
         data={activeWorkout.exercises}
-        keyExtractor={(item) => item.exerciseId}
+        keyExtractor={(item) => `${activeWorkout.id}-${item.exerciseId}`}
         contentContainerStyle={[styles.exerciseList, showInlineAdd && { paddingBottom: 310 }]}
         renderItem={({ item }) => (
           <ExerciseCard
