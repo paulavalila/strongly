@@ -66,9 +66,9 @@ function SetRow({
   );
 }
 
-function ExerciseCard({ exerciseId }: { exerciseId: string }) {
+function ExerciseCard({ exerciseId, previousSets }: { exerciseId: string; previousSets?: WorkoutSet[] }) {
   const { getExercise } = useExerciseStore();
-  const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout, history } =
+  const { addSet, removeSet, removeExerciseFromWorkout, activeWorkout } =
     useWorkoutStore();
   const t = useTranslation();
   // start with no quick-entry rows; user can add rows with the "+ Add row" button
@@ -128,27 +128,36 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
 
       {/* Three input rows for quick entry */}
       {inputRows.map((row, idx) => (
-        <View key={idx} style={styles.addSetRow}>
-          <TextInput
-            style={styles.setInput}
-            placeholder={t.lbsPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            keyboardType="decimal-pad"
-            returnKeyType="next"
-            value={row.weight}
-            onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, weight: v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') } : r)))}
-          />
-          <Text style={styles.setInputSeparator}>×</Text>
-          <TextInput
-            style={styles.setInput}
-            placeholder={t.repsPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            returnKeyType="done"
-            value={row.reps}
-            onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, reps: v.replace(/[^0-9]/g, '') } : r)))}
-            onSubmitEditing={() => handleAddSetAt(idx)}
-          />
+        <View key={idx}>
+          <View style={styles.addSetRow}>
+            <TextInput
+              style={styles.setInput}
+              placeholder={t.lbsPlaceholder}
+              placeholderTextColor={colors.textMuted}
+              keyboardType="decimal-pad"
+              returnKeyType="next"
+              value={row.weight}
+              onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, weight: v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') } : r)))}
+            />
+            <Text style={styles.setInputSeparator}>×</Text>
+            <TextInput
+              style={styles.setInput}
+              placeholder={t.repsPlaceholder}
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              returnKeyType="done"
+              value={row.reps}
+              onChangeText={(v) => setInputRows((prev) => prev.map((r, i) => (i === idx ? { ...r, reps: v.replace(/[^0-9]/g, '') } : r)))}
+              onSubmitEditing={() => handleAddSetAt(idx)}
+            />
+          </View>
+          {previousSets && previousSets[idx] && (
+            <View style={styles.previousSetRow}>
+              <Text style={styles.previousSetText}>
+                Last: {previousSets[idx].weight} {t.weightUnit} × {previousSets[idx].reps} {t.repsUnit}
+              </Text>
+            </View>
+          )}
         </View>
       ))}
 
@@ -270,7 +279,7 @@ function getNextTemplateId(history: { name: string }[], templates: { id: string;
 
 export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
-  const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout } =
+  const { activeWorkout, history, startWorkoutFromTemplate, finishWorkout, cancelWorkout, addExerciseToWorkout, getPreviousWorkoutSets } =
     useWorkoutStore();
   const { templates, setPendingEditId, addExerciseToTemplate } = useTemplateStore();
   const t = useTranslation();
@@ -444,7 +453,12 @@ export default function WorkoutScreen() {
         data={activeWorkout.exercises}
         keyExtractor={(item) => item.exerciseId}
         contentContainerStyle={[styles.exerciseList, showInlineAdd && { paddingBottom: 310 }]}
-        renderItem={({ item }) => <ExerciseCard exerciseId={item.exerciseId} />}
+        renderItem={({ item }) => (
+          <ExerciseCard
+            exerciseId={item.exerciseId}
+            previousSets={activeWorkout.templateId ? getPreviousWorkoutSets(activeWorkout.templateId, item.exerciseId) : undefined}
+          />
+        )}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             {t.tapToAdd}
@@ -764,6 +778,17 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     gap: spacing.sm,
     backgroundColor: colors.surfaceLight,
+  },
+  previousSetRow: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.background,
+  },
+  previousSetText: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    letterSpacing: 0.5,
   },
   setInput: {
     flex: 1,

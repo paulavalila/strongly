@@ -22,6 +22,7 @@ interface WorkoutStore {
   removeSet: (exerciseId: string, setIndex: number) => void;
 
   deleteWorkout: (id: string) => void;
+  getPreviousWorkoutSets: (templateId: string, exerciseId: string) => WorkoutSet[];
 }
 
 export const useWorkoutStore = create<WorkoutStore>()(
@@ -160,6 +161,15 @@ export const useWorkoutStore = create<WorkoutStore>()(
         set((state) => ({
           history: state.history.filter((w) => w.id !== id),
         }));
+      },
+
+      getPreviousWorkoutSets: (templateId, exerciseId) => {
+        const { history } = get();
+        const previousWorkouts = history.filter((w) => w.templateId === templateId);
+        if (previousWorkouts.length === 0) return [];
+        const mostRecent = previousWorkouts[0];
+        const exercise = mostRecent.exercises.find((e) => e.exerciseId === exerciseId);
+        return exercise?.sets ?? [];
       },
     }),
     {
