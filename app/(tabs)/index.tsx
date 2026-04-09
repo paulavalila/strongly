@@ -338,6 +338,7 @@ export default function WorkoutScreen() {
         </Modal>
 
         <View style={[styles.wordmarkArea, { paddingTop: insets.top }]}>
+          <Text style={styles.wordmark}>{t.appName}</Text>
           <TouchableOpacity style={styles.settingsBtn} onPress={() => setShowSettings(true)}>
             <Text style={styles.settingsBtnText}>⚙</Text>
           </TouchableOpacity>
