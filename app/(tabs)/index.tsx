@@ -82,11 +82,7 @@ function ExerciseCard({ exerciseId, previousSets }: { exerciseId: string; previo
   );
 
   const handleAddSetAt = (index: number) => {
-    const row = inputRows[index];
-    const w = parseFloat(row.weight);
-    const r = parseInt(row.reps, 10);
-    if (isNaN(w) || isNaN(r) || w <= 0 || r <= 0) return;
-    addSet(exerciseId, { weight: w, reps: r });
+    // Just for triggering keyboard dismiss, no action needed
   };
 
   const addInputRow = () => setInputRows((prev) => [...prev, { weight: '', reps: '' }]);
