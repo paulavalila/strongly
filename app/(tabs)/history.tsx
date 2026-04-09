@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
+import { Swipeable } from 'react-native-gesture-handler';
 import { colors, fontSize, spacing } from '../../src/constants/theme';
 import { useWorkoutStore } from '../../src/stores/workoutStore';
 import { useExerciseStore } from '../../src/stores/exerciseStore';
@@ -82,12 +83,7 @@ export default function HistoryScreen() {
     );
   }
 
-  const handleDelete = (id: string) => {
-    Alert.alert('Delete Workout', 'Remove this workout from history?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteWorkout(id) },
-    ]);
-  };
+  const handleDelete = (id: string) => deleteWorkout(id);
 
   return (
     <View style={styles.container}>
@@ -101,28 +97,38 @@ export default function HistoryScreen() {
             .map((e) => getExercise(e.exerciseId)?.name ?? 'Unknown')
             .join(', ');
 
-          return (
+          const renderRightActions = () => (
             <TouchableOpacity
-              style={styles.historyCard}
-              onPress={() => setSelectedWorkout(item)}
-              onLongPress={() => handleDelete(item.id)}
+              style={styles.deleteAction}
+              onPress={() => handleDelete(item.id)}
             >
-              <View style={styles.historyCardTop}>
-                <Text style={styles.historyName}>{item.name}</Text>
-                <Text style={styles.historyDate}>
-                  {new Date(item.startedAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </Text>
-              </View>
-              <Text style={styles.historyExercises} numberOfLines={1}>
-                {exerciseNames || 'No exercises'}
-              </Text>
-              <Text style={styles.historySets}>
-                {item.exercises.length} exercise{item.exercises.length !== 1 ? 's' : ''} · {totalSets} set{totalSets !== 1 ? 's' : ''}
-              </Text>
+              <Text style={styles.deleteActionText}>Delete</Text>
             </TouchableOpacity>
+          );
+
+          return (
+            <Swipeable renderRightActions={renderRightActions} overshootRight={false}>
+              <TouchableOpacity
+                style={styles.historyCard}
+                onPress={() => setSelectedWorkout(item)}
+              >
+                <View style={styles.historyCardTop}>
+                  <Text style={styles.historyName}>{item.name}</Text>
+                  <Text style={styles.historyDate}>
+                    {new Date(item.startedAt).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </Text>
+                </View>
+                <Text style={styles.historyExercises} numberOfLines={1}>
+                  {exerciseNames || 'No exercises'}
+                </Text>
+                <Text style={styles.historySets}>
+                  {item.exercises.length} exercise{item.exercises.length !== 1 ? 's' : ''} · {totalSets} set{totalSets !== 1 ? 's' : ''}
+                </Text>
+              </TouchableOpacity>
+            </Swipeable>
           );
         }}
         ListEmptyComponent={
@@ -152,6 +158,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: spacing.md,
     marginBottom: spacing.sm,
+  },
+  deleteAction: {
+    backgroundColor: colors.danger,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    borderRadius: 12,
+    marginBottom: spacing.sm,
+  },
+  deleteActionText: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
   },
   historyCardTop: {
     flexDirection: 'row',
