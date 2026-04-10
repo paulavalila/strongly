@@ -97,9 +97,11 @@ function NewExerciseModal({
 function TemplateEditor({
   template,
   onBack,
+  onDeleteTemplate,
 }: {
   template: WorkoutTemplate;
   onBack: () => void;
+  onDeleteTemplate: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { exercises, addExercise } = useExerciseStore();
@@ -135,6 +137,14 @@ function TemplateEditor({
     ]);
   };
 
+  const handleDeleteSplit = () => {
+    const displayName = t.templateNames[template.id] ?? template.name;
+    Alert.alert(t.deleteSplit, t.deleteSplitMsg(displayName), [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.remove, style: 'destructive', onPress: onDeleteTemplate },
+    ]);
+  };
+
   // renderItem removed (draggable) — using FlatList renderItem below
 
 
@@ -146,7 +156,9 @@ function TemplateEditor({
               <Text style={styles.backText}>{t.back}</Text>
             </TouchableOpacity>
             <Text style={styles.headerTitle}>{t.templateNames[template.id] ?? template.name}</Text>
-            <View style={{ width: 50 }} />
+            <TouchableOpacity onPress={handleDeleteSplit}>
+              <Text style={styles.deleteSplitText}>{t.deleteSplit}</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -240,7 +252,16 @@ export default function TemplatesScreen() {
     : null;
 
   if (currentTemplate) {
-    return <TemplateEditor template={currentTemplate} onBack={() => setEditing(null)} />;
+    return (
+      <TemplateEditor
+        template={currentTemplate}
+        onBack={() => setEditing(null)}
+        onDeleteTemplate={() => {
+          deleteTemplate(currentTemplate.id);
+          setEditing(null);
+        }}
+      />
+    );
   }
 
   const handleCreateSplit = () => {
@@ -251,7 +272,8 @@ export default function TemplatesScreen() {
   };
 
   const handleDeleteSplit = (item: WorkoutTemplate) => {
-    Alert.alert(t.deleteSplit, t.deleteSplitMsg(item.name), [
+    const displayName = t.templateNames[item.id] ?? item.name;
+    Alert.alert(t.deleteSplit, t.deleteSplitMsg(displayName), [
       { text: t.cancel, style: 'cancel' },
       { text: t.remove, style: 'destructive', onPress: () => deleteTemplate(item.id) },
     ]);
@@ -363,6 +385,13 @@ const styles = StyleSheet.create({
   backText: {
     color: colors.primary,
     fontSize: fontSize.sm,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  deleteSplitText: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
     fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',

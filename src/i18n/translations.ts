@@ -189,7 +189,7 @@ export const fi: Translations = {
   newSplit: '+ Lisää ohjelma',
   newSplitTitle: 'Lisää ohjelma',
   splitNamePlaceholder: 'Jaon nimi',
-  deleteSplit: 'Poista split',
+  deleteSplit: 'Poista',
   deleteSplitMsg: (name: string) => `Poistetaanko "${name}"?`,
   createExercise: (name: string) => `Luo "${name}"`,
   addExerciseBtn: '+ LISÄÄ LIIKE',
